@@ -138,16 +138,16 @@ return json({error:"Ruta no encontrada."},404)
  const now=new Date(),nowIso=now.toISOString(),day=panamaDay(),parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Panama",hour:"2-digit",hourCycle:"h23"}).formatToParts(now),hour=Number(parts.find(x=>x.type==="hour")?.value||-1);
  const due=await env.DB.prepare("SELECT id,user_id,title,message FROM reminders WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at LIMIT 50").bind(nowIso).all(),rows=due.results||[];
  if(rows.length){const statements=[];for(const r of rows){statements.push(env.DB.prepare("INSERT OR IGNORE INTO notification_inbox(id,user_id,reminder_id,title,message) VALUES(?,?,?,?,?)").bind(uuid(),r.user_id,r.id,r.title,r.message));statements.push(env.DB.prepare("UPDATE reminders SET status='delivered',delivered_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(nowIso,r.id))}await env.DB.batch(statements);if(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8)await Promise.all(rows.map(r=>dispatchPush(env,r.user_id,r)))}
- if(hour===19){
-  const pending=await env.DB.prepare("SELECT h.user_id,COUNT(*) AS pending_count FROM habits h LEFT JOIN habit_completions c ON c.habit_id=h.id AND c.completed_on=? WHERE h.active=1 AND c.id IS NULL GROUP BY h.user_id").bind(day).all();
+ const period=hour>=5&&hour<12?"morning":hour>=12&&hour<17?"afternoon":hour>=17&&hour<22?"evening":null;
+ if(period){
+  const pending=await env.DB.prepare("SELECT h.user_id,COUNT(*) AS pending_count FROM habits h LEFT JOIN habit_completions c ON c.habit_id=h.id AND c.completed_on=? LEFT JOIN user_preferences p ON p.user_id=h.user_id WHERE h.active=1 AND c.id IS NULL AND COALESCE(p.preferred_period,'morning')=? GROUP BY h.user_id").bind(day,period).all();
   for(const u of pending.results||[]){
-   const claim=await env.DB.prepare("INSERT OR IGNORE INTO smart_followups(id,user_id,followup_date,kind) VALUES(?,?,?,'evening_habit_check')").bind(uuid(),u.user_id,day).run();
+   const claim=await env.DB.prepare("INSERT OR IGNORE INTO smart_followups(id,user_id,followup_date,kind) VALUES(?,?,?,'periodic_habit_check')").bind(uuid(),u.user_id,day).run();
    if(Number(claim.meta?.changes||0)===0)continue;
-   const since=new Date(Date.now()-6*86400000).toISOString().slice(0,10);
-   const stats=await env.DB.prepare("SELECT COUNT(*) AS completed FROM habit_completions WHERE user_id=? AND completed_on>=?").bind(u.user_id,since).first();
+   const stats=await env.DB.prepare("SELECT COUNT(*) AS completed FROM habit_completions WHERE user_id=? AND completed_on BETWEEN date(?,'-6 days') AND ?").bind(u.user_id,day,day).first();
    const count=Number(u.pending_count||0),completed=Number(stats?.completed||0);
    const title="Tu proceso sigue en tus manos";
-   const message=completed<3?"Hoy no tienes que compensar los días anteriores. Elige un compromiso pequeño y retoma el proceso.":"Aún tienes "+count+" compromiso(s) por completar hoy. Elige uno que puedas sostener y cierra el día con intención.";
+   const message=completed<3?"No necesitas compensar los días anteriores. Elige un compromiso pequeño y retoma el proceso.":"Tienes "+count+" compromiso(s) pendientes hoy. Elige uno que puedas sostener y cierra el día con intención.";
    const item={id:uuid(),user_id:u.user_id,title,message};
    await env.DB.prepare("INSERT INTO notification_inbox(id,user_id,reminder_id,title,message) VALUES(?,?,NULL,?,?)").bind(item.id,item.user_id,item.title,item.message).run();
    if(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8)await dispatchPush(env,item.user_id,{id:"daily-"+day,title:item.title,message:item.message});
