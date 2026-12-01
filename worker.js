@@ -102,7 +102,7 @@ if(p==="/vapid-setup"&&m==="GET")return new Response("<!doctype html><html lang=
    return {id:x.id,title:x.title,age_days:age,recent_days:recent,previous_days:previous,recommendation,recommendation_title:title,reason};});
   return json({items,overdue_actions:Number(overdue?.n||0),rule_based:true});
  }
- const progressionMatch=p.match(/^\\/api\\/progression\\/([0-9a-f-]+)$/);
+ const progressionMatch=p.match(/^\/api\/progression\/([0-9a-f-]+)$/);
  if(progressionMatch&&m==="POST"){
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS habit_progression_reviews (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,habit_id TEXT NOT NULL,decision TEXT NOT NULL,recommendation TEXT NOT NULL,recent_days INTEGER NOT NULL,previous_days INTEGER NOT NULL,reason TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,FOREIGN KEY(habit_id) REFERENCES habits(id) ON DELETE CASCADE)").run();
   const d=await read(req),decision=String(d.decision||"");
