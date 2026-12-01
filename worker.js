@@ -315,7 +315,7 @@ return json({error:"Ruta no encontrada."},404)
    if(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8)await dispatchPush(env,u.user_id,{id:notificationId,title,message});
   }
  
-  const pending=await env.DB.prepare("SELECT h.user_id,COUNT(*) AS pending_count FROM habits h LEFT JOIN habit_completions c ON c.habit_id=h.id AND c.completed_on=? LEFT JOIN user_preferences p ON p.user_id=h.user_id WHERE h.active=1 AND c.id IS NULL AND COALESCE(p.preferred_period,'morning')=? GROUP BY h.user_id").bind(day,period).all();
+  const pending=await env.DB.prepare("SELECT h.user_id,COUNT(*) AS pending_count FROM habits h LEFT JOIN habit_completions c ON c.habit_id=h.id AND c.completed_on=? LEFT JOIN user_preferences p ON p.user_id=h.user_id WHERE h.active=1 AND c.id IS NULL AND COALESCE(p.preferred_period,'morning')=? AND NOT EXISTS (SELECT 1 FROM early_warning_alerts e WHERE e.user_id=h.user_id AND e.signal_date=?) GROUP BY h.user_id").bind(day,period,day).all();
   for(const u of pending.results||[]){
    const claim=await env.DB.prepare("INSERT OR IGNORE INTO smart_followups(id,user_id,followup_date,kind) VALUES(?,?,?,'periodic_habit_check')").bind(uuid(),u.user_id,day).run();
    if(Number(claim.meta?.changes||0)===0)continue;
