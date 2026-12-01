@@ -10,6 +10,38 @@ async function read(req){try{return await req.json()}catch{return {}}}
 async function authLimited(env,email){const k=await sha(email);await env.DB.prepare("DELETE FROM auth_attempts WHERE email_key=? AND datetime(created_at)<datetime('now','-15 minutes')").bind(k).run();const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email_key=? AND datetime(created_at)>=datetime('now','-15 minutes')").bind(k).first();return Number(row?.n||0)>=8}
 async function authFailure(env,email){await env.DB.prepare("INSERT INTO auth_attempts(id,email_key) VALUES(?,?)").bind(uuid(),await sha(email)).run()}
 function sameOrigin(req){const o=req.headers.get("Origin");return !o||o===new URL(req.url).origin}
+
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const cat=(...parts)=>{const n=parts.reduce((a,b)=>a+b.length,0),o=new Uint8Array(n);let p=0;for(const x of parts){o.set(x,p);p+=x.length}return o};
+async function hkdf(ikm,salt,info,len){const key=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]);return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info},key,len*8))}
+async function sendWebPush(sub,payload,env){
+ const pub=unb64(env.VAPID_PUBLIC_KEY),priv=unb64(env.VAPID_PRIVATE_PKCS8);
+ const endpoint=new URL(sub.endpoint),aud=endpoint.origin,now=Math.floor(Date.now()/1000);
+ const enc=x=>b64(te.encode(x));
+ const header=enc(JSON.stringify({typ:"JWT",alg:"ES256"})),claims=enc(JSON.stringify({aud,exp:now+43200,sub:"mailto:notifications@hombredelproceso.app"}));
+ const signingKey=await crypto.subtle.importKey("pkcs8",priv,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+ const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},signingKey,te.encode(header+"."+claims));
+ const jwt=header+"."+claims+"."+b64(sig);
+ const clientPub=await crypto.subtle.importKey("raw",unb64(sub.p256dh),{name:"ECDH",namedCurve:"P-256"},false,[]);
+ const ephemeral=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);
+ const serverPub=new Uint8Array(await crypto.subtle.exportKey("raw",ephemeral.publicKey));
+ const shared=new Uint8Array(await crypto.subtle.deriveBits({name:"ECDH",public:clientPub},ephemeral.privateKey,256));
+ const auth=unb64(sub.auth),ikm=await hkdf(shared,auth,cat(te.encode("WebPush: info\0"),unb64(sub.p256dh),serverPub),32);
+ const salt=crypto.getRandomValues(new Uint8Array(16));
+ const cek=await hkdf(ikm,salt,te.encode("Content-Encoding: aes128gcm\0"),16);
+ const nonce=await hkdf(ikm,salt,te.encode("Content-Encoding: nonce\0"),12);
+ const aes=await crypto.subtle.importKey("raw",cek,{name:"AES-GCM"},false,["encrypt"]);
+ const plain=cat(te.encode(JSON.stringify(payload)),new Uint8Array([2]));
+ const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce,tagLength:128},aes,plain));
+ const rs=new Uint8Array([0,0,16,0]),body=cat(salt,rs,new Uint8Array([serverPub.length]),serverPub,cipher);
+ const response=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream","TTL":"86400","Urgency":"high"},body});
+ return response.status;
+}
+async function dispatchPush(env,userId,reminder){
+ const subs=await env.DB.prepare("SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?").bind(userId).all();
+ for(const sub of subs.results||[]){try{const status=await sendWebPush(sub,{title:reminder.title,body:reminder.message||"Tienes un compromiso pendiente.",url:"/",tag:"hdp-"+reminder.id},env);if(status===404||status===410)await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=?").bind(sub.id).run();else if(status<200||status>=300)console.error("HDP_PUSH_PROVIDER_STATUS",status)}catch(e){console.error("HDP_PUSH_SEND_FAILURE",String(e))}}
+}
+
 export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method;
  if(p==="/manifest.webmanifest"&&m==="GET")return new Response(JSON.stringify({name:"HOMBRE DEL PROCESO",short_name:"H.D.P.",start_url:"/",scope:"/",display:"standalone",background_color:"#0a0d11",theme_color:"#0a0d11",description:"Disciplina, compromisos y evolución personal.",icons:[{src:"/icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any maskable"}]}),{headers:{"content-type":"application/manifest+json; charset=utf-8","cache-control":"public, max-age=3600"}});
@@ -89,7 +121,7 @@ if(p==="/api/monthly-report"&&m==="GET"){const day=panamaDay();const sql="WITH m
 if(p==="/api/evolution"&&m==="GET"){const day=panamaDay();const sql="WITH RECURSIVE months(month_start) AS (SELECT date(?, 'start of month', '-5 months') UNION ALL SELECT date(month_start, '+1 month') FROM months WHERE month_start<date(?, 'start of month')), activity AS (SELECT completed_on AS d FROM habit_completions WHERE user_id=? UNION ALL SELECT completed_on AS d FROM routine_completions WHERE user_id=?), actions AS (SELECT strftime('%Y-%m',d) AS ym,COUNT(*) AS n,COUNT(DISTINCT d) AS days FROM activity GROUP BY strftime('%Y-%m',d)), journals AS (SELECT substr(entry_date,1,7) AS ym,COUNT(*) AS n FROM journal_entries WHERE user_id=? AND entry_date>=date(?, 'start of month', '-5 months') AND entry_date<=? GROUP BY substr(entry_date,1,7)) SELECT strftime('%Y-%m',months.month_start) AS month,COALESCE(actions.n,0) AS actions,COALESCE(actions.days,0) AS active_days,COALESCE(journals.n,0) AS journal_days FROM months LEFT JOIN actions ON actions.ym=strftime('%Y-%m',months.month_start) LEFT JOIN journals ON journals.ym=strftime('%Y-%m',months.month_start) ORDER BY months.month_start";const rows=(await env.DB.prepare(sql).bind(day,day,user.id,user.id,user.id,day,day).all()).results;return json({months:rows})}
 if(p==="/api/stats"&&m==="GET"){const day=panamaDay();const sql="WITH days(d) AS (SELECT date(?, '-6 days') UNION ALL SELECT date(d, '+1 day') FROM days WHERE d<?), totals AS (SELECT completed_on d,COUNT(*) c FROM (SELECT completed_on FROM habit_completions WHERE user_id=? UNION ALL SELECT completed_on FROM routine_completions WHERE user_id=?) WHERE completed_on BETWEEN date(?, '-6 days') AND ? GROUP BY completed_on) SELECT days.d day,COALESCE(totals.c,0) completed FROM days LEFT JOIN totals ON totals.d=days.d ORDER BY days.d";const daily=(await env.DB.prepare(sql).bind(day,day,user.id,user.id,day,day).all()).results;const completed=daily.reduce((n,x)=>n+Number(x.completed||0),0);return json({completed,period_days:7,daily})}
 
- if(p==="/api/push/public-key"&&m==="GET")return json({publicKey:"BA_MOS95qmxGOR7jvSqjZAtwWrHQtDRYsWaHLSr4T-SmyVDNtQNFdcdh2MASN3Vtsm2pAyHQxX79W-J_itoCKOs"});
+ if(p==="/api/push/public-key"&&m==="GET")return env.VAPID_PUBLIC_KEY?json({publicKey:env.VAPID_PUBLIC_KEY}):json({error:"Notificaciones aún no configuradas en el servidor."},503);
  if(p==="/api/push/subscribe"&&m==="POST"){const d=await read(req),sub=d.subscription;if(!sub||typeof sub.endpoint!=="string"||!sub.endpoint.startsWith("https://")||!sub.keys||typeof sub.keys.p256dh!=="string"||typeof sub.keys.auth!=="string"||sub.endpoint.length>2048)return json({error:"Suscripción inválida."},400);await env.DB.prepare("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth").bind(uuid(),user.id,sub.endpoint,sub.keys.p256dh,sub.keys.auth).run();return json({ok:true})}
  if(p==="/api/push/unsubscribe"&&m==="POST"){const d=await read(req);if(typeof d.endpoint!=="string")return json({error:"Endpoint inválido."},400);await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?").bind(d.endpoint,user.id).run();return json({ok:true})}
  if(p==="/api/push/status"&&m==="GET"){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id=?").bind(user.id).first();return json({enabled:Number(r?.n||0)>0})}
@@ -101,5 +133,5 @@ if(p==="/api/stats"&&m==="GET"){const day=panamaDay();const sql="WITH days(d) AS
  if(p==="/api/notifications/read-all"&&m==="POST"){await env.DB.prepare("UPDATE notification_inbox SET read_at=? WHERE user_id=? AND read_at IS NULL").bind(new Date().toISOString(),user.id).run();return json({ok:true})}
  const notificationMatch=p.match(/^\/api\/notifications\/([0-9a-f-]+)\/read$/);if(notificationMatch&&m==="POST"){await env.DB.prepare("UPDATE notification_inbox SET read_at=? WHERE id=? AND user_id=? AND read_at IS NULL").bind(new Date().toISOString(),notificationMatch[1],user.id).run();return json({ok:true})}
 return json({error:"Ruta no encontrada."},404)
-},async scheduled(controller,env,ctx){ctx.waitUntil((async()=>{const now=new Date().toISOString(),due=await env.DB.prepare("SELECT id,user_id,title,message FROM reminders WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at LIMIT 50").bind(now).all(),rows=due.results||[];if(!rows.length)return;const statements=[];for(const r of rows){statements.push(env.DB.prepare("INSERT OR IGNORE INTO notification_inbox(id,user_id,reminder_id,title,message) VALUES(?,?,?,?,?)").bind(uuid(),r.user_id,r.id,r.title,r.message));statements.push(env.DB.prepare("UPDATE reminders SET status='delivered',delivered_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(now,r.id))}await env.DB.batch(statements)})().catch(e=>console.error("HDP_REMINDER_CRON_FAILURE",e)))
+},async scheduled(controller,env,ctx){ctx.waitUntil((async()=>{const now=new Date().toISOString(),due=await env.DB.prepare("SELECT id,user_id,title,message FROM reminders WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at LIMIT 50").bind(now).all(),rows=due.results||[];if(!rows.length)return;const statements=[];for(const r of rows){statements.push(env.DB.prepare("INSERT OR IGNORE INTO notification_inbox(id,user_id,reminder_id,title,message) VALUES(?,?,?,?,?)").bind(uuid(),r.user_id,r.id,r.title,r.message));statements.push(env.DB.prepare("UPDATE reminders SET status='delivered',delivered_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(now,r.id))}await env.DB.batch(statements);if(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8)await Promise.all(rows.map(r=>dispatchPush(env,r.user_id,r)))})().catch(e=>console.error("HDP_REMINDER_CRON_FAILURE",e)))
 }};
