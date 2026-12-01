@@ -314,7 +314,6 @@ return json({error:"Ruta no encontrada."},404)
    await env.DB.prepare("INSERT INTO notification_inbox(id,user_id,reminder_id,title,message) VALUES(?,?,NULL,?,?)").bind(notificationId,u.user_id,title,message).run();
    if(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8)await dispatchPush(env,u.user_id,{id:notificationId,title,message});
   }
- }
  
   const pending=await env.DB.prepare("SELECT h.user_id,COUNT(*) AS pending_count FROM habits h LEFT JOIN habit_completions c ON c.habit_id=h.id AND c.completed_on=? LEFT JOIN user_preferences p ON p.user_id=h.user_id WHERE h.active=1 AND c.id IS NULL AND COALESCE(p.preferred_period,'morning')=? GROUP BY h.user_id").bind(day,period).all();
   for(const u of pending.results||[]){
