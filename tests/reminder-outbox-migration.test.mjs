@@ -88,6 +88,17 @@ test("Push delivery completion is fenced to the active lease token", () => {
   assert.match(worker, /recorded\.meta\?\.changes/);
 });
 
+test("Web Push subscriptions reject arbitrary endpoints and redirect targets", () => {
+  assert.match(worker, /function isAllowedPushEndpoint\(value\)/);
+  assert.match(worker, /u\.protocol!==\"https:\"/);
+  assert.match(worker, /host===\"fcm\.googleapis\.com\"/);
+  assert.match(worker, /host===\"web\.push\.apple\.com\"/);
+  assert.match(worker, /host\.endsWith\(\"\.push\.services\.mozilla\.com\"\)/);
+  assert.match(worker, /host\.endsWith\(\"\.notify\.windows\.com\"\)/);
+  assert.match(worker, /!isAllowedPushEndpoint\(sub\.endpoint\)/);
+  assert.match(worker, /redirect:\"error\"/);
+});
+
 test("Outbox reads and success writes enforce user ownership", () => {
   assert.match(worker, /JOIN reminders r ON r\.id=d\.reminder_id AND r\.user_id=d\.user_id/);
   assert.match(worker, /LEFT JOIN push_subscriptions s ON s\.id=d\.subscription_id AND s\.user_id=d\.user_id/);
