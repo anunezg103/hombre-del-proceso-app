@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS push_deliveries (
   attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
   next_attempt_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   lease_until TEXT,
+  lease_token TEXT,
   last_status_code INTEGER,
   last_error_category TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
