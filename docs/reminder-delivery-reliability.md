@@ -45,6 +45,7 @@ All outbox reads and subscription success updates enforce matching user ownershi
 - SQLite-backed tests execute the actual migration and verify uniqueness, claim exclusivity, lease reclamation, stale-worker fencing, attempt exhaustion, ownership joins, and account deletion cascade.
 - The additive migration was applied to `hdp-development` only; D1 schema verification confirmed `lease_token`, both indexes, and zero outbox rows.
 - An isolated disposable D1 database was created for synthetic integration checks and deleted after validation. D1 confirmed competing claims yield exactly one winner, an expired lease can be reclaimed, a stale lease token cannot finalize the row, a current token can, cross-user joins return no row, attempt exhaustion becomes terminal, user deletion cascades only that user's records, and duplicate reminder/subscription pairs are rejected.
+- Push subscription registration now restricts endpoint hosts to supported browser push providers, rejects non-HTTPS/nonstandard-port/credential-bearing URLs, bounds key sizes, and disables redirects during delivery to reduce SSRF and redirect-abuse risk.
 - The Worker code remains undeployed. No production database or Worker was changed.
 
 ## Remaining acceptance tests
