@@ -27,7 +27,7 @@ The reminder and user foreign keys preserve existing account/reminder deletion s
 - The outbox processor must re-check subscription ownership and existence before sending.
 - A 2xx provider response is recorded as accepted by the push service, not as read by the user.
 - A 404/410 response is terminal for that endpoint; transient network/429/5xx errors use bounded retries.
-- Use an atomic conditional claim and lease expiry so overlapping five-minute cron runs cannot own the same delivery simultaneously.
+- Use an atomic conditional claim, a per-claim lease token, and lease expiry so overlapping cron runs cannot own the same delivery simultaneously. Every state transition after the network request must match the current token; this fences stale workers after lease reclamation.
 - Do not treat a failed send as a failure of the in-app inbox channel.
 
 ## Validation status
