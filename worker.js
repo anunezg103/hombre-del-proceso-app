@@ -14,6 +14,18 @@ function sameOrigin(req){const o=req.headers.get("Origin");return !o||o===new UR
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const cat=(...parts)=>{const n=parts.reduce((a,b)=>a+b.length,0),o=new Uint8Array(n);let p=0;for(const x of parts){o.set(x,p);p+=x.length}return o};
 async function hkdf(ikm,salt,info,len){const key=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]);return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info},key,len*8))}
+function isAllowedPushEndpoint(value){
+ try{
+  const u=new URL(value),host=u.hostname.toLowerCase();
+  if(u.protocol!=="https:"||u.username||u.password||(u.port&&u.port!=="443"))return false;
+  return host==="fcm.googleapis.com"||
+   host==="web.push.apple.com"||
+   host==="updates.push.services.mozilla.com"||
+   host==="push.services.mozilla.com"||
+   host.endsWith(".push.services.mozilla.com")||
+   host.endsWith(".notify.windows.com");
+ }catch{return false}
+}
 async function sendWebPush(sub,payload,env){
  const pub=unb64(env.VAPID_PUBLIC_KEY),priv=unb64(env.VAPID_PRIVATE_PKCS8);
  const endpoint=new URL(sub.endpoint),aud=endpoint.origin,now=Math.floor(Date.now()/1000);
@@ -34,7 +46,7 @@ async function sendWebPush(sub,payload,env){
  const plain=cat(te.encode(JSON.stringify(payload)),new Uint8Array([2]));
  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce,tagLength:128},aes,plain));
  const rs=new Uint8Array([0,0,16,0]),body=cat(salt,rs,new Uint8Array([serverPub.length]),serverPub,cipher);
- const response=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream","TTL":"86400","Urgency":"high"},body});
+ const response=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream","TTL":"86400","Urgency":"high"},body,redirect:"error"});
  return response.status;
 }
 async function dispatchPush(env,userId,reminder){
@@ -350,7 +362,7 @@ if(p==="/api/evolution"&&m==="GET"){const day=panamaDay();const sql="WITH RECURS
 if(p==="/api/stats"&&m==="GET"){const day=panamaDay();const sql="WITH days(d) AS (SELECT date(?, '-6 days') UNION ALL SELECT date(d, '+1 day') FROM days WHERE d<?), totals AS (SELECT completed_on d,COUNT(*) c FROM (SELECT completed_on FROM habit_completions WHERE user_id=? UNION ALL SELECT completed_on FROM routine_completions WHERE user_id=?) WHERE completed_on BETWEEN date(?, '-6 days') AND ? GROUP BY completed_on) SELECT days.d day,COALESCE(totals.c,0) completed FROM days LEFT JOIN totals ON totals.d=days.d ORDER BY days.d";const daily=(await env.DB.prepare(sql).bind(day,day,user.id,user.id,day,day).all()).results;const completed=daily.reduce((n,x)=>n+Number(x.completed||0),0);return json({completed,period_days:7,daily})}
 
  if(p==="/api/push/public-key"&&m==="GET")return env.VAPID_PUBLIC_KEY?json({publicKey:env.VAPID_PUBLIC_KEY}):json({error:"Notificaciones aún no configuradas en el servidor."},503);
- if(p==="/api/push/subscribe"&&m==="POST"){const d=await read(req),sub=d.subscription;if(!sub||typeof sub.endpoint!=="string"||!sub.endpoint.startsWith("https://")||!sub.keys||typeof sub.keys.p256dh!=="string"||typeof sub.keys.auth!=="string"||sub.endpoint.length>2048)return json({error:"Suscripción inválida."},400);await env.DB.prepare("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth").bind(uuid(),user.id,sub.endpoint,sub.keys.p256dh,sub.keys.auth).run();return json({ok:true})}
+ if(p==="/api/push/subscribe"&&m==="POST"){const d=await read(req),sub=d.subscription;if(!sub||typeof sub.endpoint!=="string"||sub.endpoint.length>2048||!isAllowedPushEndpoint(sub.endpoint)||!sub.keys||typeof sub.keys.p256dh!=="string"||typeof sub.keys.auth!=="string"||sub.keys.p256dh.length>256||sub.keys.auth.length>128)return json({error:"Suscripción inválida."},400);await env.DB.prepare("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth").bind(uuid(),user.id,sub.endpoint,sub.keys.p256dh,sub.keys.auth).run();return json({ok:true})}
  if(p==="/api/push/unsubscribe"&&m==="POST"){const d=await read(req);if(typeof d.endpoint!=="string")return json({error:"Endpoint inválido."},400);await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?").bind(d.endpoint,user.id).run();return json({ok:true})}
  if(p==="/api/push/status"&&m==="GET"){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id=?").bind(user.id).first();return json({enabled:Number(r?.n||0)>0})}
  if(p==="/api/reminders"&&m==="GET"){const rows=await env.DB.prepare("SELECT id,title,message,category,scheduled_at,status,created_at,delivered_at FROM reminders WHERE user_id=? AND status!='cancelled' ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,scheduled_at LIMIT 100").bind(user.id).all();return json({reminders:rows.results||[]})}
