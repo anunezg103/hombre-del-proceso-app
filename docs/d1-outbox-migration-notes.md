@@ -1,0 +1,35 @@
+# D1 outbox migration notes
+
+## Live schema inspection (read-only)
+
+The existing D1 database was inspected through read-only metadata and count queries.
+
+Confirmed current definitions:
+- `reminders.status` is constrained to `pending`, `delivered`, and `cancelled`.
+- `notification_inbox.reminder_id` is already `UNIQUE`; a second uniqueness migration is unnecessary.
+- `push_subscriptions.endpoint` is `UNIQUE`; subscriptions have an opaque row ID.
+- Existing due-reminder indexes cover `(status, scheduled_at)` and `(user_id, status, scheduled_at)`.
+- At inspection time, `reminders`, `notification_inbox`, and `push_subscriptions` each contained zero rows. This is a point-in-time observation, not a permanent invariant.
+
+## Migration added
+
+`0002_push_delivery_outbox.sql` adds `push_deliveries`, with one logical row per reminder/subscription pair, a unique idempotency key, independent delivery state, retry metadata, and a lease field for concurrency control.
+
+The subscription ID is intentionally stored without a foreign key. If an expired endpoint is removed from `push_subscriptions`, its delivery history should not disappear through a cascading delete. The processor must detect a missing subscription and terminally fail the associated pending delivery.
+
+The reminder and user foreign keys preserve existing account/reminder deletion semantics.
+
+## Important implementation constraints
+
+- Keep the current reminder status constraint unchanged. `delivered` continues to mean the in-app inbox item was durably materialized, not that a device received or displayed a push.
+- `notification_inbox.reminder_id` already prevents duplicate in-app notifications.
+- Do not store raw endpoint URLs, subscription keys, or verbose provider response bodies in the outbox.
+- The outbox processor must re-check subscription ownership and existence before sending.
+- A 2xx provider response is recorded as accepted by the push service, not as read by the user.
+- A 404/410 response is terminal for that endpoint; transient network/429/5xx errors use bounded retries.
+- Use an atomic conditional claim and lease expiry so overlapping five-minute cron runs cannot own the same delivery simultaneously.
+- Do not treat a failed send as a failure of the in-app inbox channel.
+
+## Validation status
+
+The migration and structural tests are committed to the feature branch only. They have not been applied to production or staging. Before application, validate on a disposable D1 database with synthetic data, then implement and test the outbox processor and real-device push flow.
