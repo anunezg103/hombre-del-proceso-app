@@ -28,7 +28,7 @@ test("Outbox has bounded delivery states, retry metadata, and claim lease", () =
 test("Existing reminder and inbox lifecycle is preserved until outbox processor is implemented", () => {
   assert.match(worker, /status='pending'/);
   assert.match(worker, /UPDATE reminders SET status='delivered'/);
-  assert.match(worker, /reminder_id TEXT UNIQUE REFERENCES reminders\(id\)/);
+  assert.match(worker, /INSERT OR IGNORE INTO notification_inbox/);
 });
 
 test("Reminder push delivery uses an independent outbox with idempotent per-subscription rows", () => {
