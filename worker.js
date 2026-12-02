@@ -72,7 +72,7 @@ async function processPushDeliveries(env,nowIso){
    const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)];
    const retry=transient&&attempt<5;
    const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
-   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,last_status_code=?,last_error_category=?,updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(retry?'retry':'failed',next,status,retry?'provider_transient':'provider_permanent',new Date().toISOString(),item.id,leaseToken).run();
+   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,lease_token=NULL,last_status_code=?,last_error_category=?,updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(retry?'retry':'failed',next,status,retry?'provider_transient':'provider_permanent',new Date().toISOString(),item.id,leaseToken).run();
   }catch(e){
    const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)],retry=attempt<5;
    const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
