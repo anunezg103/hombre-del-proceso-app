@@ -78,3 +78,9 @@ test("Push delivery metadata follows account export and deletion lifecycle", () 
   assert.match(accountDelete, /"push_deliveries"/);
   assert.match(accountExport, /"push_deliveries"/);
 });
+
+test("Outbox reads and success writes enforce user ownership", () => {
+  assert.match(worker, /JOIN reminders r ON r\.id=d\.reminder_id AND r\.user_id=d\.user_id/);
+  assert.match(worker, /LEFT JOIN push_subscriptions s ON s\.id=d\.subscription_id AND s\.user_id=d\.user_id/);
+  assert.match(worker, /UPDATE push_subscriptions SET last_success_at=\? WHERE id=\? AND user_id=\?/);
+});
