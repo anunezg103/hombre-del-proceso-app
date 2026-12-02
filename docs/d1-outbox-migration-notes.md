@@ -32,4 +32,4 @@ The reminder and user foreign keys preserve existing account/reminder deletion s
 
 ## Validation status
 
-The migration is committed to the feature branch and has been applied to the `hdp-development` D1 database bound to `hdp-mvp-preview` only. The table, `lease_token` column, and both indexes were verified; `push_deliveries` contains zero rows. No production database was changed. This verifies schema application, not end-to-end D1 delivery behavior. Next, run synthetic D1 behavior tests in an isolated disposable database and verify the real-device push flow before any production release.
+The migration is committed to the feature branch and has been applied to the `hdp-development` D1 database bound to `hdp-mvp-preview` only. The table, `lease_token` column, and both indexes were verified; `push_deliveries` contains zero rows. No production database was changed. An isolated disposable D1 database was also created, populated only with synthetic records, exercised for claims, lease fencing, cross-user isolation, retry exhaustion, uniqueness and account deletion, then deleted after the tests. Real-device push verification remains outstanding.
