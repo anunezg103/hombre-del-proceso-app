@@ -41,10 +41,10 @@ All outbox reads and subscription success updates enforce matching user ownershi
 
 ## Validation completed
 
-- Worker syntax and regression CI passed on commit `61bb892fa39782e711137d885bd5f411c57d1a3b`.
-- Migration syntax and uniqueness were checked against a disposable in-memory SQLite schema with synthetic records.
-- Live D1 schema inspection was read-only.
-- New regression tests cover conditional reminder materialization, idempotent outbox creation, retry state classification, and account export/deletion references. Their CI result must be checked against the latest branch head.
+- GitHub Actions run #54 passed on branch head `9148b2865f661858f283a735df53cddc7fc2b98b`, including Worker syntax and all regression tests.
+- SQLite-backed tests execute the actual migration and verify uniqueness, claim exclusivity, lease reclamation, stale-worker fencing, attempt exhaustion, ownership joins, and account deletion cascade.
+- The additive migration was applied to `hdp-development` only; D1 schema verification confirmed `lease_token`, both indexes, and zero outbox rows.
+- The Worker code remains undeployed. No production database or Worker was changed.
 
 ## Remaining acceptance tests
 
