@@ -43,29 +43,29 @@ async function dispatchPush(env,userId,reminder){
 }
 async function processPushDeliveries(env,nowIso){
  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_PKCS8)return;
- await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,last_error_category='attempt_limit',updated_at=? WHERE status='sending' AND lease_until<=? AND attempt_count>=5").bind(nowIso,nowIso).run();
+ await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_error_category='attempt_limit',updated_at=? WHERE status='sending' AND lease_until<=? AND attempt_count>=5").bind(nowIso,nowIso).run();
  const due=await env.DB.prepare("SELECT id FROM push_deliveries WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?)) AND attempt_count<5 ORDER BY next_attempt_at LIMIT 50").bind(nowIso,nowIso).all();
  for(const item of due.results||[]){
-  const leaseUntil=new Date(Date.parse(nowIso)+10*60*1000).toISOString();
-  const claim=await env.DB.prepare("UPDATE push_deliveries SET status='sending',attempt_count=attempt_count+1,lease_until=?,updated_at=? WHERE id=? AND (((status IN ('pending','retry')) AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?)) AND attempt_count<5").bind(leaseUntil,nowIso,item.id,nowIso,nowIso).run();
+  const leaseToken=uuid(),leaseUntil=new Date(Date.parse(nowIso)+10*60*1000).toISOString();
+  const claim=await env.DB.prepare("UPDATE push_deliveries SET status='sending',attempt_count=attempt_count+1,lease_token=?,lease_until=?,updated_at=? WHERE id=? AND (((status IN ('pending','retry')) AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?)) AND attempt_count<5").bind(leaseToken,leaseUntil,nowIso,item.id,nowIso,nowIso).run();
   if(Number(claim.meta?.changes||0)!==1)continue;
-  const delivery=await env.DB.prepare("SELECT d.id,d.user_id,d.reminder_id,d.subscription_id,d.attempt_count,r.title,r.message,s.endpoint,s.p256dh,s.auth FROM push_deliveries d JOIN reminders r ON r.id=d.reminder_id AND r.user_id=d.user_id LEFT JOIN push_subscriptions s ON s.id=d.subscription_id AND s.user_id=d.user_id WHERE d.id=? AND r.status='delivered'").bind(item.id).first();
-  if(!delivery){await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,last_error_category='reminder_or_subscription_missing',updated_at=? WHERE id=? AND status='sending'").bind(nowIso,item.id).run();continue}
-  if(!delivery.endpoint){await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,last_error_category='subscription_missing',updated_at=? WHERE id=? AND status='sending'").bind(nowIso,item.id).run();continue}
+  const delivery=await env.DB.prepare("SELECT d.id,d.user_id,d.reminder_id,d.subscription_id,d.attempt_count,r.title,r.message,s.endpoint,s.p256dh,s.auth FROM push_deliveries d JOIN reminders r ON r.id=d.reminder_id AND r.user_id=d.user_id LEFT JOIN push_subscriptions s ON s.id=d.subscription_id AND s.user_id=d.user_id WHERE d.id=? AND d.lease_token=? AND r.status='delivered'").bind(item.id,leaseToken).first();
+  if(!delivery){await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_error_category='reminder_or_subscription_missing',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(nowIso,item.id,leaseToken).run();continue}
+  if(!delivery.endpoint){await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_error_category='subscription_missing',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(nowIso,item.id,leaseToken).run();continue}
   try{
    const status=await sendWebPush({id:delivery.subscription_id,endpoint:delivery.endpoint,p256dh:delivery.p256dh,auth:delivery.auth},{title:delivery.title,body:delivery.message||"Tienes un compromiso pendiente.",url:"/",tag:"hdp-"+delivery.reminder_id},env);
-   if(status>=200&&status<300){await env.DB.prepare("UPDATE push_deliveries SET status='sent',sent_at=?,lease_until=NULL,last_status_code=?,last_error_category=NULL,updated_at=? WHERE id=? AND status='sending'").bind(new Date().toISOString(),status,new Date().toISOString(),item.id).run();await env.DB.prepare("UPDATE push_subscriptions SET last_success_at=? WHERE id=? AND user_id=?").bind(new Date().toISOString(),delivery.subscription_id,delivery.user_id).run();continue}
-   if(status===404||status===410){await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=? AND user_id=?").bind(delivery.subscription_id,delivery.user_id).run();await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,last_status_code=?,last_error_category='endpoint_gone',updated_at=? WHERE id=?").bind(status,new Date().toISOString(),item.id).run();continue}
+   if(status>=200&&status<300){const sentAt=new Date().toISOString(),recorded=await env.DB.prepare("UPDATE push_deliveries SET status='sent',sent_at=?,lease_until=NULL,lease_token=NULL,last_status_code=?,last_error_category=NULL,updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(sentAt,status,sentAt,item.id,leaseToken).run();if(Number(recorded.meta?.changes||0)===1)await env.DB.prepare("UPDATE push_subscriptions SET last_success_at=? WHERE id=? AND user_id=?").bind(sentAt,delivery.subscription_id,delivery.user_id).run();continue}
+   if(status===404||status===410){const failedAt=new Date().toISOString(),recorded=await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_status_code=?,last_error_category='endpoint_gone',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(status,failedAt,item.id,leaseToken).run();if(Number(recorded.meta?.changes||0)===1)await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=? AND user_id=?").bind(delivery.subscription_id,delivery.user_id).run();continue}
    const transient=status===429||status>=500;
    const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)];
    const retry=transient&&attempt<5;
    const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
-   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,last_status_code=?,last_error_category=?,updated_at=? WHERE id=?").bind(retry?'retry':'failed',next,status,retry?'provider_transient':'provider_permanent',new Date().toISOString(),item.id).run();
+   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,last_status_code=?,last_error_category=?,updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(retry?'retry':'failed',next,status,retry?'provider_transient':'provider_permanent',new Date().toISOString(),item.id,leaseToken).run();
   }catch(e){
    const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)],retry=attempt<5;
    const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
    console.error("HDP_PUSH_OUTBOX_FAILURE",e?.name||"Error");
-   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,last_error_category='network_or_crypto',updated_at=? WHERE id=?").bind(retry?'retry':'failed',next,new Date().toISOString(),item.id).run();
+   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,lease_token=NULL,last_error_category='network_or_crypto',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(retry?'retry':'failed',next,new Date().toISOString(),item.id,leaseToken).run();
   }
  }
 }
