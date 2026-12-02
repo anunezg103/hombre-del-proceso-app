@@ -41,14 +41,9 @@ async function dispatchPush(env,userId,reminder){
  const subs=await env.DB.prepare("SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?").bind(userId).all();
  for(const sub of subs.results||[]){try{const status=await sendWebPush(sub,{title:reminder.title,body:reminder.message||"Tienes un compromiso pendiente.",url:"/",tag:"hdp-"+reminder.id},env);if(status===404||status===410)await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=?").bind(sub.id).run();else if(status<200||status>=300)console.error("HDP_PUSH_PROVIDER_STATUS",status)}catch(e){console.error("HDP_PUSH_SEND_FAILURE",String(e))}}
 }
-async function enqueueReminderPush(env,reminder){
- const subs=await env.DB.prepare("SELECT id FROM push_subscriptions WHERE user_id=?").bind(reminder.user_id).all();
- const statements=(subs.results||[]).map(sub=>env.DB.prepare("INSERT OR IGNORE INTO push_deliveries(id,user_id,reminder_id,subscription_id,idempotency_key) VALUES(?,?,?,?,?)").bind(uuid(),reminder.user_id,reminder.id,sub.id,reminder.id+":"+sub.id));
- if(statements.length)await env.DB.batch(statements);
- return statements.length;
-}
 async function processPushDeliveries(env,nowIso){
  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_PKCS8)return;
+ await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,last_error_category='attempt_limit',updated_at=? WHERE status='sending' AND lease_until<=? AND attempt_count>=5").bind(nowIso,nowIso).run();
  const due=await env.DB.prepare("SELECT id FROM push_deliveries WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?)) AND attempt_count<5 ORDER BY next_attempt_at LIMIT 50").bind(nowIso,nowIso).all();
  for(const item of due.results||[]){
   const leaseUntil=new Date(Date.parse(nowIso)+10*60*1000).toISOString();
