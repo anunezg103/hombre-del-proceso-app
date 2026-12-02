@@ -21,6 +21,7 @@ test("Outbox has bounded delivery states, retry metadata, and claim lease", () =
   assert.match(migration, /attempt_count INTEGER NOT NULL DEFAULT 0/i);
   assert.match(migration, /next_attempt_at TEXT NOT NULL/i);
   assert.match(migration, /lease_until TEXT/i);
+  assert.match(migration, /lease_token TEXT/i);
   assert.match(migration, /last_status_code INTEGER/i);
   assert.match(migration, /idx_push_deliveries_due/i);
 });
@@ -77,6 +78,12 @@ test("Push delivery metadata follows account export and deletion lifecycle", () 
   const accountExport = worker.slice(worker.indexOf('if(p==="/api/export"&&m==="GET")'), worker.indexOf('if(p==="/api/me"&&m==="GET")'));
   assert.match(accountDelete, /"push_deliveries"/);
   assert.match(accountExport, /"push_deliveries"/);
+});
+
+test("Push delivery completion is fenced to the active lease token", () => {
+  assert.match(worker, /lease_token=\?/);
+  assert.match(worker, /d\.lease_token=\?/);
+  assert.match(worker, /status='sending' AND lease_token=\?/);
 });
 
 test("Outbox reads and success writes enforce user ownership", () => {
