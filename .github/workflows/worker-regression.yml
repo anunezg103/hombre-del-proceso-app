@@ -1,0 +1,18 @@
+name: Worker regression tests
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  privacy-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --input-type=module --check < worker.js
+      - run: node --test tests/privacy-regression.test.mjs
