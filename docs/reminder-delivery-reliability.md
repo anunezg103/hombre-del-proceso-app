@@ -2,74 +2,60 @@
 
 ## Status
 
-Audit finding confirmed in `worker.js`. This document specifies the corrective design; it does not change runtime behavior or the live D1 database.
+The first staged runtime implementation is present on `feat/experience-2-architecture-foundation`. It is not deployed. Migration `0002_push_delivery_outbox.sql` has not been applied to a live or staging D1 database.
 
-## Current failure mode
+## Domain model
 
-The scheduled handler currently:
-1. Selects due reminders with `status='pending'`.
-2. Inserts an item into `notification_inbox`.
-3. Updates the reminder to `status='delivered'`.
-4. Attempts Web Push only after the database batch has completed.
+Reminder scheduling, in-app notification creation, and Web Push delivery are separate concerns.
 
-The reminder status therefore represents neither a confirmed device delivery nor a reliable completion of all delivery channels. A failed or unavailable Push attempt can leave the reminder marked delivered. The inbox insert is useful as an in-app channel, but it must not be conflated with Web Push delivery.
+- **Reminder lifecycle:** the existing `pending`, `delivered`, and `cancelled` values are preserved for compatibility. In this implementation, `delivered` means the due reminder was materialized into the in-app inbox; it does not mean Web Push was accepted or displayed.
+- **In-app inbox:** one durable inbox item per reminder, protected by the existing unique `reminder_id`.
+- **Push delivery:** independent state per subscription, stored in `push_deliveries` with `pending`, `sending`, `retry`, `sent`, and terminal `failed` states.
+- **Attempt metadata:** attempt count, next attempt time, lease expiry, provider status, error category, and sent timestamp.
+- **Idempotency:** stable key derived from reminder ID and subscription ID; uniqueness is also enforced by `UNIQUE(reminder_id, subscription_id)`.
 
-## Required domain model
+A 2xx response means the push service accepted the request. It does not prove that the device displayed the notification or that the user read it.
 
-Treat reminder scheduling, in-app notification creation, and push delivery as separate concerns.
+## Implemented processing sequence
 
-- **Reminder lifecycle:** `pending` → `processed` (or a clearly documented terminal state); cancellation remains explicit.
-- **In-app inbox:** one durable inbox item per reminder, enforced by a unique idempotency key or unique reminder reference.
-- **Push delivery:** independent state per subscription/endpoint, with `pending`, `sending`, `sent`, `retry`, and terminal `failed` states.
-- **Attempt metadata:** attempt count, next attempt time, last error category, created/updated timestamps, and sent timestamp.
-- **Idempotency:** a stable key derived from reminder ID and subscription identity; repeated cron runs must not create duplicate inbox items or duplicate logical deliveries.
+1. Scheduled processing selects due reminders.
+2. For each candidate, a D1 batch first conditionally changes the reminder from `pending` to `delivered` for the same user.
+3. Inbox and outbox inserts are conditional on the reminder being in the materialized `delivered` state. This prevents a cancelled reminder from creating new notifications and makes overlapping cron runs idempotent.
+4. Inbox insertion and outbox insertion use `INSERT OR IGNORE` plus database uniqueness constraints.
+5. The outbox processor claims due rows with a conditional update and a 10-minute lease. Expired leases can be reclaimed.
+6. A successful 2xx provider response marks the delivery `sent` and updates the subscription's last-success timestamp.
+7. 404/410 removes the stale subscription and marks that delivery terminal.
+8. 429, 5xx, and thrown network/crypto errors use bounded retries with delays of approximately 1, 5, 15, and 60 minutes plus jitter. Other provider statuses are treated as permanent.
+9. The attempt limit is five; expired claims at the limit are marked failed.
+10. Account export includes delivery metadata; account deletion explicitly removes delivery rows before subscriptions.
 
-Do not label a Web Push message as delivered merely because the provider request was attempted. A successful provider response means accepted by the push service, not proof that a human saw the notification.
+All outbox reads and subscription success updates enforce matching user ownership. Failure logs omit endpoint details and payload contents.
 
-## Proposed processing sequence
+## Delivery semantics and known limitations
 
-1. Claim due reminders atomically using a conditional update or transaction-safe claim.
-2. Insert the in-app inbox row with a uniqueness constraint so retries are safe.
-3. Create one push-delivery outbox row per active subscription, using a deterministic idempotency key.
-4. Mark the reminder processed only after its durable in-app/outbox work has been committed.
-5. Process outbox rows separately. Claim rows with a lease so overlapping cron executions cannot send the same row concurrently.
-6. On a successful push-service response, mark that delivery `sent`.
-7. On transient failures (network errors, 429, or 5xx), increment attempts and schedule bounded exponential backoff with jitter.
-8. On permanent endpoint failures (for example, 404/410), deactivate the subscription and mark that delivery terminal.
-9. Enforce a maximum attempt count and dead-letter/terminal state; expose operational counts without logging payloads or secrets.
+- This is **at-least-once** delivery, not exactly-once delivery. If a push service accepts a request but the subsequent database update fails, a later retry may send a duplicate. The stable Web Push tag helps client-side replacement where supported, but does not guarantee exactly-once behavior.
+- The current outbox processor is invoked by the scheduled handler. Cron cadence and the lease duration should be validated together in staging.
+- Other scheduled notifications (such as early-warning alerts and periodic habit follow-ups) still use the legacy direct-push function. They are outside this reminder-specific outbox change.
+- If VAPID keys are unavailable, the inbox continues to work and outbox rows remain pending. Real device delivery requires valid VAPID configuration.
+- A successful provider response is recorded as provider acceptance, not as proof of display/read.
 
-## Suggested retry policy
+## Validation completed
 
-Use a bounded policy, for example 1 minute, 5 minutes, 15 minutes, 1 hour, then 6 hours, with jitter and a maximum of five attempts. The exact values should be configurable and validated against Cloudflare Cron frequency, provider behavior, and user expectations. Do not retry permanent endpoint errors.
+- Worker syntax and regression CI passed on commit `61bb892fa39782e711137d885bd5f411c57d1a3b`.
+- Migration syntax and uniqueness were checked against a disposable in-memory SQLite schema with synthetic records.
+- Live D1 schema inspection was read-only.
+- New regression tests cover conditional reminder materialization, idempotent outbox creation, retry state classification, and account export/deletion references. Their CI result must be checked against the latest branch head.
 
-## Data migration requirements
+## Remaining acceptance tests
 
-Before implementation, inspect the authoritative D1 schema and current indexes. The migration must:
-- Add the delivery/outbox table and required indexes.
-- Add a uniqueness guarantee for one inbox item per reminder, after checking and resolving existing duplicates.
-- Preserve existing reminder and inbox records.
-- Be additive and reversible where practical.
-- Be tested against a disposable D1 database populated with synthetic users, reminders, and subscriptions.
-
-No migration may be run against the production database as part of this work.
-
-## Acceptance tests
-
-- Two scheduled executions over the same due reminder create one inbox item and one logical delivery per endpoint.
-- A push failure does not erase or falsely complete the in-app notification.
-- A transient failure is retried after its scheduled delay.
-- A permanent endpoint response disables the stale subscription and does not retry forever.
-- Concurrent cron executions cannot claim the same delivery simultaneously.
-- A reminder cancellation prevents new delivery rows from being created.
-- A reminder with no push subscriptions still produces exactly one in-app inbox item.
-- A successful push is recorded as provider-accepted, not user-read.
-- User A cannot access or mutate User B's reminders, inbox items, or subscriptions.
+- Execute migration on disposable/staging D1 and verify D1-specific behavior.
+- Exercise duplicate and overlapping scheduled executions with real D1 transactions/batches.
+- Simulate transient provider errors, permanent errors, missing subscriptions, expired leases, and attempt exhaustion.
+- Verify cancellation races and no-subscription inbox behavior.
+- Verify cross-user isolation and account export/deletion.
+- Complete a real-device HTTPS push test with VAPID secrets.
+- Confirm all reminder CRUD and notification-read flows remain intact.
 
 ## Release gates
 
-Do not merge or deploy the runtime correction until:
-- The D1 migration passes on a disposable database.
-- The above tests pass, including concurrency/idempotency cases.
-- Existing reminder CRUD, account export/deletion, and notification read flows pass regression tests.
-- A real-device HTTPS push test is completed with correctly configured VAPID secrets.
-- Logs and metrics expose failures without exposing private keys, subscription secrets, or message contents.
+Do not merge or deploy until the latest branch CI is green, the migration and runtime behavior pass staging D1 integration tests, the remaining acceptance tests pass, and a real-device push test is completed. No production migration or deployment is authorized by this change.
