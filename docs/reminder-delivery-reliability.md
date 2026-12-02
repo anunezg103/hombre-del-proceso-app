@@ -22,7 +22,7 @@ A 2xx response means the push service accepted the request. It does not prove th
 2. For each candidate, a D1 batch first conditionally changes the reminder from `pending` to `delivered` for the same user.
 3. Inbox and outbox inserts are conditional on the reminder being in the materialized `delivered` state. This prevents a cancelled reminder from creating new notifications and makes overlapping cron runs idempotent.
 4. Inbox insertion and outbox insertion use `INSERT OR IGNORE` plus database uniqueness constraints.
-5. The outbox processor claims due rows with a conditional update and a 10-minute lease. Expired leases can be reclaimed.
+5. The outbox processor claims due rows with a conditional update, a unique lease token, and a 10-minute lease. Every completion/retry/failure write is fenced by the active token, so an expired worker cannot overwrite a newer claim. Expired leases can be reclaimed.
 6. A successful 2xx provider response marks the delivery `sent` and updates the subscription's last-success timestamp.
 7. 404/410 removes the stale subscription and marks that delivery terminal.
 8. 429, 5xx, and thrown network/crypto errors use bounded retries with delays of approximately 1, 5, 15, and 60 minutes plus jitter. Other provider statuses are treated as permanent.
