@@ -6,7 +6,7 @@ const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const start = worker.indexOf("let hdpRewardSnapshot=null;");
 const end = worker.indexOf("async function renderProgress(){", start);
 assert.ok(start >= 0 && end > start, "reward milestone module must exist");
-const rewards = worker.slice(start, end);
+const rewards = worker.slice(start, end).replaceAll('\\\\"', '"');
 
 test("Reward milestones compare server-confirmed state against the prior render", () => {
   assert.match(rewards, /Promise\.all\(\[api\("\/rewards"\),api\("\/progress"\)\]\)/);
