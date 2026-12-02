@@ -71,7 +71,7 @@ test("Conditional lease claim allows only one winner for the same due delivery",
   const claim = db.prepare(`
     UPDATE push_deliveries
     SET status='sending', attempt_count=attempt_count+1,
-        lease_until=?, updated_at=?
+        lease_token=?, lease_until=?, updated_at=?
     WHERE id=?
       AND (
         (status IN ('pending','retry') AND next_attempt_at<=?)
@@ -81,7 +81,7 @@ test("Conditional lease claim allows only one winner for the same due delivery",
   `);
   const now = "2026-12-01T12:00:00.000Z";
   const lease = "2026-12-01T12:10:00.000Z";
-  const first = claim.run(lease, now, "d1", now, now);
+  const first = claim.run("claim-token-1", lease, now, "d1", now, now);
   const second = claim.run(lease, now, "d1", now, now);
 
   assert.equal(Number(first.changes), 1);
@@ -102,10 +102,10 @@ test("Expired lease can be reclaimed, but an active lease cannot", () => {
   const now = "2026-12-01T12:00:00.000Z";
   const claim = db.prepare(`
     UPDATE push_deliveries
-    SET status='sending', attempt_count=attempt_count+1, lease_until=?, updated_at=?
+    SET status='sending', attempt_count=attempt_count+1, lease_token=?, lease_until=?, updated_at=?
     WHERE id=? AND status='sending' AND lease_until<=? AND attempt_count<5
   `);
-  assert.equal(Number(claim.run("2026-12-01T12:10:00.000Z", now, "d1", now).changes), 1);
+  assert.equal(Number(claim.run("claim-token-2", "2026-12-01T12:10:00.000Z", now, "d1", now).changes), 1);
   assert.equal(Number(claim.run("2026-12-01T12:10:00.000Z", now, "d1", now).changes), 0);
   assert.equal(db.prepare("SELECT attempt_count FROM push_deliveries WHERE id='d1'").get().attempt_count, 2);
   db.close();
@@ -127,7 +127,7 @@ test("Attempt limit prevents a sixth claim and exhausted stale leases become ter
   `);
   assert.equal(Number(claim.run(now).changes), 0);
   const exhaust = db.prepare(`
-    UPDATE push_deliveries SET status='failed',lease_until=NULL,
+    UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,
       last_error_category='attempt_limit',updated_at=?
     WHERE status='sending' AND lease_until<=? AND attempt_count>=5
   `);
@@ -136,6 +136,36 @@ test("Attempt limit prevents a sixth claim and exhausted stale leases become ter
   db.close();
 });
 
+test("A stale sender cannot finalize a delivery after its lease was reclaimed", () => {
+  const db = fixture();
+  db.prepare(`
+    INSERT INTO push_deliveries
+      (id,user_id,reminder_id,subscription_id,idempotency_key,status,next_attempt_at)
+    VALUES ('d-fence','user-a','reminder-a','sub-a','reminder-a:sub-a','pending','2026-01-01T00:00:00.000Z')
+  `).run();
+
+  const claim = db.prepare(`
+    UPDATE push_deliveries
+    SET status='sending',attempt_count=attempt_count+1,lease_token=?,lease_until=?
+    WHERE id=? AND (
+      (status IN ('pending','retry') AND next_attempt_at<=?)
+      OR (status='sending' AND lease_until<=?)
+    ) AND attempt_count<5
+  `);
+  const now = "2026-12-01T12:00:00.000Z";
+  assert.equal(Number(claim.run("old-worker", "2026-12-01T12:01:00.000Z", "d-fence", now, now).changes), 1);
+  db.prepare("UPDATE push_deliveries SET lease_until=? WHERE id=?").run("2026-12-01T11:59:00.000Z", "d-fence");
+  assert.equal(Number(claim.run("new-worker", "2026-12-01T12:10:00.000Z", "d-fence", now, now).changes), 1);
+
+  const finish = db.prepare(`
+    UPDATE push_deliveries SET status='sent',lease_until=NULL,lease_token=NULL
+    WHERE id=? AND status='sending' AND lease_token=?
+  `);
+  assert.equal(Number(finish.run("d-fence", "old-worker").changes), 0);
+  assert.equal(Number(finish.run("d-fence", "new-worker").changes), 1);
+  assert.equal(db.prepare("SELECT status FROM push_deliveries WHERE id='d-fence'").get().status, "sent");
+  db.close();
+});
 test("Ownership join does not expose another user's reminder or subscription", () => {
   const db = fixture();
   db.prepare(`
