@@ -2,7 +2,7 @@
 
 ## Status
 
-The first staged runtime implementation is present on `feat/experience-2-architecture-foundation`. It is not deployed. Migration `0002_push_delivery_outbox.sql` has not been applied to a live or staging D1 database.
+The first staged runtime implementation is present on `feat/experience-2-architecture-foundation`. The Worker code is not deployed. Migration `0002_push_delivery_outbox.sql` has been applied only to the `hdp-development` D1 database bound to `hdp-mvp-preview`; the table and indexes were verified, and the outbox contains zero rows. No production database was changed.
 
 ## Domain model
 
