@@ -48,7 +48,7 @@ All outbox reads and subscription success updates enforce matching user ownershi
 
 ## Remaining acceptance tests
 
-- Execute migration on disposable/staging D1 and verify D1-specific behavior.
+- Run D1-specific behavior tests against an isolated disposable database; the current development migration check verified schema only.
 - Exercise duplicate and overlapping scheduled executions with real D1 transactions/batches.
 - Simulate transient provider errors, permanent errors, missing subscriptions, expired leases, and attempt exhaustion.
 - Verify cancellation races and no-subscription inbox behavior.
