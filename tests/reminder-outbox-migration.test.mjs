@@ -25,7 +25,7 @@ test("Outbox has bounded delivery states, retry metadata, and claim lease", () =
   assert.match(migration, /idx_push_deliveries_due/i);
 });
 
-test("Existing reminder and inbox lifecycle is preserved until outbox processor is implemented", () => {
+test("Existing reminder and inbox lifecycle remains present alongside outbox processing", () => {
   assert.match(worker, /status='pending'/);
   assert.match(worker, /UPDATE reminders SET status='delivered'/);
   assert.match(worker, /INSERT OR IGNORE INTO notification_inbox/);
@@ -57,4 +57,24 @@ test("In-app reminder notification remains independent from Web Push processing"
   assert.match(worker, /INSERT OR IGNORE INTO notification_inbox/);
   assert.match(worker, /UPDATE reminders SET status='delivered'/);
   assert.match(worker, /await processPushDeliveries\(env,nowIso\)/);
+});
+
+test("Scheduled reminder materialization is conditional on a successful pending-to-delivered transition", () => {
+  const start = worker.indexOf('const due=await env.DB.prepare("SELECT id,user_id,title,message FROM reminders');
+  const end = worker.indexOf('await processPushDeliveries(env,nowIso)', start);
+  assert.ok(start >= 0 && end > start, "scheduled reminder block must exist");
+  const block = worker.slice(start, end);
+  const transition = block.indexOf('UPDATE reminders SET status=\'delivered\'');
+  const inbox = block.indexOf('INSERT OR IGNORE INTO notification_inbox');
+  const outbox = block.indexOf('INSERT OR IGNORE INTO push_deliveries');
+  assert.ok(transition >= 0 && inbox > transition && outbox > transition);
+  assert.match(block, /WHERE id=\? AND user_id=\? AND status='pending'/);
+  assert.match(block, /WHERE EXISTS \(SELECT 1 FROM reminders WHERE id=\? AND user_id=\? AND status='delivered'\)/);
+});
+
+test("Push delivery metadata follows account export and deletion lifecycle", () => {
+  const accountDelete = worker.slice(worker.indexOf('if(p==="/api/account"&&m==="DELETE")'), worker.indexOf('if(p==="/api/export"&&m==="GET")'));
+  const accountExport = worker.slice(worker.indexOf('if(p==="/api/export"&&m==="GET")'), worker.indexOf('if(p==="/api/me"&&m==="GET")'));
+  assert.match(accountDelete, /"push_deliveries"/);
+  assert.match(accountExport, /"push_deliveries"/);
 });
