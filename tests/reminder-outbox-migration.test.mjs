@@ -84,6 +84,8 @@ test("Push delivery completion is fenced to the active lease token", () => {
   assert.match(worker, /lease_token=\?/);
   assert.match(worker, /d\.lease_token=\?/);
   assert.match(worker, /status='sending' AND lease_token=\?/);
+  assert.match(worker, /lease_token=NULL,last_status_code/);
+  assert.match(worker, /recorded\.meta\?\.changes/);
 });
 
 test("Outbox reads and success writes enforce user ownership", () => {
