@@ -82,7 +82,7 @@ test("Conditional lease claim allows only one winner for the same due delivery",
   const now = "2026-12-01T12:00:00.000Z";
   const lease = "2026-12-01T12:10:00.000Z";
   const first = claim.run("claim-token-1", lease, now, "d1", now, now);
-  const second = claim.run(lease, now, "d1", now, now);
+  const second = claim.run("claim-token-2", lease, now, "d1", now, now);
 
   assert.equal(Number(first.changes), 1);
   assert.equal(Number(second.changes), 0);
@@ -106,7 +106,7 @@ test("Expired lease can be reclaimed, but an active lease cannot", () => {
     WHERE id=? AND status='sending' AND lease_until<=? AND attempt_count<5
   `);
   assert.equal(Number(claim.run("claim-token-2", "2026-12-01T12:10:00.000Z", now, "d1", now).changes), 1);
-  assert.equal(Number(claim.run("2026-12-01T12:10:00.000Z", now, "d1", now).changes), 0);
+  assert.equal(Number(claim.run("claim-token-3", "2026-12-01T12:10:00.000Z", now, "d1", now).changes), 0);
   assert.equal(db.prepare("SELECT attempt_count FROM push_deliveries WHERE id='d1'").get().attempt_count, 2);
   db.close();
 });
