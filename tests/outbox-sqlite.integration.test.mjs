@@ -51,9 +51,11 @@ test("Real migration executes and enforces one delivery per reminder/subscriptio
     () => insert.run("d2", "user-a", "reminder-a", "sub-a", "another-key"),
     /UNIQUE constraint failed/
   );
-  assert.throws(
-    () => insert.run("d3", "user-a", "reminder-a", "sub-x", "reminder-a:sub-x"),
-    /UNIQUE constraint failed|FOREIGN KEY constraint failed/
+  // Subscription IDs intentionally have no FK: endpoint cleanup must retain history.
+  insert.run("d3", "user-a", "reminder-a", "sub-x", "reminder-a:sub-x");
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS n FROM push_deliveries WHERE id IN ('d1','d3')").get().n,
+    2
   );
   db.close();
 });
