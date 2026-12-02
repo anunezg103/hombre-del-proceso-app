@@ -64,7 +64,7 @@ async function processPushDeliveries(env,nowIso){
   }catch(e){
    const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)],retry=attempt<5;
    const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
-   console.error("HDP_PUSH_OUTBOX_FAILURE",String(e));
+   console.error("HDP_PUSH_OUTBOX_FAILURE",e?.name||"Error");
    await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,last_error_category='network_or_crypto',updated_at=? WHERE id=?").bind(retry?'retry':'failed',next,new Date().toISOString(),item.id).run();
   }
  }
