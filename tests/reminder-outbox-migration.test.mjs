@@ -30,3 +30,31 @@ test("Existing reminder and inbox lifecycle is preserved until outbox processor 
   assert.match(worker, /UPDATE reminders SET status='delivered'/);
   assert.match(worker, /reminder_id TEXT UNIQUE REFERENCES reminders\(id\)/);
 });
+
+test("Reminder push delivery uses an independent outbox with idempotent per-subscription rows", () => {
+  assert.match(worker, /INSERT OR IGNORE INTO push_deliveries/);
+  assert.match(worker, /r\.id\+":"\+sub\.id/);
+  assert.match(worker, /async function processPushDeliveries/);
+  assert.match(worker, /JOIN reminders r ON r\.id=d\.reminder_id/);
+  assert.match(worker, /JOIN push_subscriptions s ON s\.id=d\.subscription_id AND s\.user_id=d\.user_id/);
+});
+
+test("Outbox claims are leased and bounded to five attempts", () => {
+  assert.match(worker, /lease_until<=\?/);
+  assert.match(worker, /attempt_count<5/);
+  assert.match(worker, /attempt_count>=5/);
+  assert.match(worker, /status='sending'/);
+});
+
+test("Push provider responses are classified into success, expired endpoint, retry, and permanent failure", () => {
+  assert.match(worker, /status>=200&&status<300/);
+  assert.match(worker, /status===404\|\|status===410/);
+  assert.match(worker, /status===429\|\|status>=500/);
+  assert.match(worker, /'retry':'failed'/);
+});
+
+test("In-app reminder notification remains independent from Web Push processing", () => {
+  assert.match(worker, /INSERT OR IGNORE INTO notification_inbox/);
+  assert.match(worker, /UPDATE reminders SET status='delivered'/);
+  assert.match(worker, /await processPushDeliveries\(env,nowIso\)/);
+});
