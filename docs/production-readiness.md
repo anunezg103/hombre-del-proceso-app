@@ -22,3 +22,10 @@ This checklist is the acceptance gate for the HOMBRE DEL PROCESO Worker.
 - [ ] Deploy to a staging environment first.
 - [ ] Smoke-test registration, login, mission, reminder, push, export, and account deletion.
 - [ ] Promote to production only after acceptance.
+
+## VAPID setup (manual Cloudflare secret step)
+The Worker already exposes a no-index `/vapid-setup` page that generates the key pair locally in the browser. Open that route on the HTTPS Worker origin, generate the pair, then add both values as **Secret** bindings on `hdp-mvp-preview`:
+- `VAPID_PUBLIC_KEY`
+- `VAPID_PRIVATE_PKCS8`
+
+Do not paste the private key into chat, GitHub, source files, or a plain-text variable. After saving both secrets, verify that `GET /api/push/public-key` returns the public key to an authenticated app session, then test a real device subscription and delivery. If the setup page is not accessible, do not create or expose keys through an alternate channel; configure them in the Cloudflare dashboard.
