@@ -54,6 +54,11 @@ test("Push provider responses are classified into success, expired endpoint, ret
   assert.match(worker, /'retry':'failed'/);
 });
 
+test("Retry and permanent provider outcomes release both lease fields", () => {
+  assert.match(worker, /SET status=\?,next_attempt_at=\?,lease_until=NULL,lease_token=NULL,last_status_code=\?,last_error_category=\?,updated_at=\?/);
+  assert.match(worker, /SET status=\?,next_attempt_at=\?,lease_until=NULL,lease_token=NULL,last_error_category='network_or_crypto'/);
+});
+
 test("In-app reminder notification remains independent from Web Push processing", () => {
   assert.match(worker, /INSERT OR IGNORE INTO notification_inbox/);
   assert.match(worker, /UPDATE reminders SET status='delivered'/);
