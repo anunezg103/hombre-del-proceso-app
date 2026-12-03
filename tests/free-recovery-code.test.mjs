@@ -20,14 +20,16 @@ test("recovery requires account email, a valid code, and a strong new password",
   assert.match(worker, /const d=await read\(req\),email=String\(d\.email/);
   assert.match(worker, /pw\.length<10\|\|pw\.length>128/);
   assert.match(worker, /await sha\(code\)!==row\.code_hash/);
+  assert.match(worker, /UPDATE users SET password_hash=\? WHERE id=\? AND EXISTS \(SELECT 1 FROM recovery_codes WHERE user_id=\? AND code_hash=\?\)/);
+  assert.match(worker, /DELETE FROM recovery_codes WHERE user_id=\? AND code_hash=\?/);
 });
 
 test("successful recovery consumes the code and invalidates sessions", () => {
   assert.match(worker, /DELETE FROM recovery_codes WHERE user_id=\?/);
-  assert.match(worker, /DELETE FROM sessions WHERE user_id=\?/);
+  assert.match(worker, /DELETE FROM sessions WHERE user_id=\? AND EXISTS \(SELECT 1 FROM users WHERE id=\? AND password_hash=\?\)/);
 });
 
-test("new registrations are prompted to generate and save a recovery code", () => {
+test("new registrations must save the recovery code before continuing", () => {
   assert.match(worker, /if\(!login\)\{try\{const recovery=await api\(\\\"\/recovery-code/);
   assert.match(worker, /newRecoveryCodePanel/);
   assert.match(worker, /copyNewRecoveryCode/);
