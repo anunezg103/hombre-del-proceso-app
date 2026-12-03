@@ -3,18 +3,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
-const count = (text, pattern) => [...text.matchAll(new RegExp(pattern, "g"))].length;
 
 test("recovery API has one reachable handler per method", () => {
-  assert.equal(count(worker, 'if\\(p===\\"/api/recovery\\"&&m===\\"GET\\"\\)'), 1);
-  assert.equal(count(worker, 'if\\(p===\\"/api/recovery\\"&&m===\\"POST\\"\\)'), 1);
+  assert.equal((worker.match(/if\(p==="\/api\/recovery"&&m==="GET"\)/g) || []).length, 1);
+  assert.equal((worker.match(/if\(p==="\/api\/recovery"&&m==="POST"\)/g) || []).length, 1);
 });
 
-test("recovery form sends canonical obstacle codes", () => {
+test("recovery form sends canonical obstacle codes and the user's next step", () => {
   for (const code of ["time", "energy", "unclear", "environment", "overload", "other"]) {
-    assert.ok(worker.includes('<option value=\\\\"' + code + '\\\\">'), `Missing option value for ${code}`);
+    assert.ok(worker.includes(String.raw`<option value=\"${code}\">`), `Missing option value for ${code}`);
   }
-  assert.ok(worker.includes('next_step:$(\\\\"nextStep\\\\").value.trim()'));
+  assert.ok(worker.includes(String.raw`next_step:$(\"nextStep\").value.trim()`));
 });
 
 test("recovery handler persists the user's next step and retains adaptive review", () => {
