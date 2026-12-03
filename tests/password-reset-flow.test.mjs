@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const worker=readFileSync(new URL("../worker.js",import.meta.url),"utf8");
+const start=worker.indexOf('if((p==="/api/forgot-password"||p==="/api/reset-password")&&m==="POST"){');
+const end=worker.indexOf(' if(p==="/api/register"&&m==="POST"){',start);
+assert.notEqual(start,-1,"password reset endpoints must exist");
+assert.notEqual(end,-1,"password reset routes must be before registration");
+const routes=worker.slice(start,end);
+test("reset uses cryptographically random bearer tokens and stores only SHA-256 hashes",()=>{assert.match(routes,/crypto\.getRandomValues\(new Uint8Array\(32\)\)/);assert.match(routes,/tokenHash=await sha\(raw\)/);assert.match(routes,/token_hash TEXT NOT NULL UNIQUE/);});
+test("reset tokens expire after 15 minutes and are single use",()=>{assert.match(routes,/15\*60\*1000/);assert.match(routes,/t\.expires_at>\?/);assert.match(routes,/DELETE FROM password_reset_tokens WHERE user_id=\?/);});
+test("reset updates password and invalidates all sessions",()=>{assert.match(routes,/UPDATE users SET password_hash=\?/);assert.match(routes,/DELETE FROM sessions WHERE user_id=\?/);});
+test("forgot-password response does not disclose whether account exists",()=>{assert.match(routes,/const generic=\{ok:true,message:/);assert.match(routes,/if\(!user\)return json\(generic\)/);});
+test("email delivery requires server-side Brevo key and verified sender",()=>{assert.match(routes,/env\.BREVO_API_KEY/);assert.match(routes,/env\.BREVO_SENDER_EMAIL/);assert.match(routes,/https:\/\/api\.brevo\.com\/v3\/smtp\/email/);});
+test("login UI provides a visible recovery action and reset-link landing form",()=>{assert.match(worker,/¿Olvidaste tu contraseña\? Recuperar acceso/);assert.match(worker,/id=\\?"requestReset/);assert.match(worker,/searchParams\.get\(\\?"reset/);});
