@@ -1,0 +1,20 @@
+name: V174 recovery validation
+on:
+  push:
+    branches:
+      - feature/password-reset-email-v174
+  pull_request:
+    branches:
+      - baseline/cloudflare-v174-2026-12-02
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Worker syntax
+        run: node --input-type=module --check < worker.js
+      - name: Run recovery tests
+        run: node --test tests/password-reset-flow.test.mjs
