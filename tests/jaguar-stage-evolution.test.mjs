@@ -28,3 +28,10 @@ test("setStage keeps its bounded stage input and public API contract", () => {
   assert.match(stageCode, /Math\.max\(1,Math\.min\(5/);
   assert.match(worker, /window\.hdpJaguar3D=\{setStage:setStage\}/);
 });
+
+test("breathing animation preserves stage-specific torso height", () => {
+  assert.match(worker, /torsoBaseY=\.49/);
+  assert.match(worker, /torsoBaseY=\.49\*p\.torsoY/);
+  assert.match(worker, /torso\.scale\.y=torsoBaseY\+Math\.sin\(t\*1\.65\)\*\.008/);
+  assert.doesNotMatch(worker, /torso\.scale\.y=\.49\+Math\.sin/);
+});
