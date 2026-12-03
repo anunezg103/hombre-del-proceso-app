@@ -63,7 +63,7 @@ if(p==="/vapid-setup"&&m==="GET")return new Response("<!doctype html><html lang=
    const ip=req.headers.get("CF-Connecting-IP")||"unknown",ipKey="password-reset-ip:"+ip;
    if(await authLimited(env,email)||await authLimited(env,ipKey))return json(generic);
    await authFailure(env,email);await authFailure(env,ipKey);
-   if(!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL)return json({error:"La recuperación por correo todavía está pendiente de configuración. Tu cuenta no ha sido modificada."},503);
+   if(!env.MAILJET_API_KEY||!env.MAILJET_SECRET_KEY||!env.MAILJET_SENDER_EMAIL)return json({error:"La recuperación por correo todavía está pendiente de configuración. Tu cuenta no ha sido modificada."},503);
    const user=await env.DB.prepare("SELECT id FROM users WHERE email=? AND status='active'").bind(email).first();
    if(!user)return json(generic);
    const raw=b64(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await sha(raw),expires=new Date(Date.now()+15*60*1000).toISOString();
@@ -72,9 +72,9 @@ if(p==="/vapid-setup"&&m==="GET")return new Response("<!doctype html><html lang=
    const link=new URL("/",req.url);link.searchParams.set("reset",raw);
    const html="<div style='font-family:Arial,sans-serif;line-height:1.6;color:#18212b'><h2>Restablece tu contraseña</h2><p>Recibimos una solicitud para cambiar la contraseña de tu cuenta de HOMBRE DEL PROCESO.</p><p><a href='"+link.toString()+"' style='display:inline-block;padding:12px 18px;background:#182b3d;color:#fff;text-decoration:none;border-radius:6px'>Crear nueva contraseña</a></p><p>Este enlace vence en 15 minutos y solo puede utilizarse una vez.</p><p>Si no solicitaste este cambio, ignora este mensaje. Tu contraseña seguirá igual.</p></div>";
    try{
-    const sent=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"accept":"application/json","api-key":env.BREVO_API_KEY,"content-type":"application/json"},body:JSON.stringify({sender:{name:env.BREVO_SENDER_NAME||"HOMBRE DEL PROCESO",email:env.BREVO_SENDER_EMAIL},to:[{email}],subject:"Restablece tu contraseña · HOMBRE DEL PROCESO",htmlContent:html,textContent:"Restablece tu contraseña: "+link.toString()+". El enlace vence en 15 minutos y solo puede utilizarse una vez. Si no solicitaste este cambio, ignora este mensaje."})});
-    if(!sent.ok){console.error("HDP_BREVO_RESET_SEND",sent.status,await sent.text());await env.DB.prepare("DELETE FROM password_reset_tokens WHERE user_id=?").bind(user.id).run();return json({error:"No fue posible enviar el correo. Inténtalo más tarde."},503)}
-   }catch(e){console.error("HDP_BREVO_RESET_FAILURE",e);await env.DB.prepare("DELETE FROM password_reset_tokens WHERE user_id=?").bind(user.id).run();return json({error:"No fue posible enviar el correo. Inténtalo más tarde."},503)}
+    const sent=await fetch("https://api.mailjet.com/v3.1/send",{method:"POST",headers:{"accept":"application/json","authorization":"Basic "+btoa(env.MAILJET_API_KEY+":"+env.MAILJET_SECRET_KEY),"content-type":"application/json"},body:JSON.stringify({Messages:[{From:{Email:env.MAILJET_SENDER_EMAIL,Name:env.MAILJET_SENDER_NAME||"HOMBRE DEL PROCESO"},To:[{Email:email}],Subject:"Restablece tu contraseña · HOMBRE DEL PROCESO",HTMLPart:html,TextPart:"Restablece tu contraseña: "+link.toString()+". El enlace vence en 15 minutos y solo puede utilizarse una vez. Si no solicitaste este cambio, ignora este mensaje."}]})});
+    if(!sent.ok){console.error("HDP_MAILJET_RESET_SEND",sent.status,await sent.text());await env.DB.prepare("DELETE FROM password_reset_tokens WHERE user_id=?").bind(user.id).run();return json({error:"No fue posible enviar el correo. Inténtalo más tarde."},503)}
+   }catch(e){console.error("HDP_MAILJET_RESET_FAILURE",e);await env.DB.prepare("DELETE FROM password_reset_tokens WHERE user_id=?").bind(user.id).run();return json({error:"No fue posible enviar el correo. Inténtalo más tarde."},503)}
    return json(generic);
   }
   const d=await read(req),raw=String(d.token||""),pw=String(d.newPassword||"");
