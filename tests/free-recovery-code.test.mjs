@@ -36,3 +36,12 @@ test("new registrations must save the recovery code before continuing", () => {
   assert.match(worker, /continueAfterRecovery/);
   assert.match(worker, /¿Olvidaste tu contraseña\? Recuperar con código/);
 });
+
+test("strategy-learning GET avoids DDL on the request path", () => {
+  const start = worker.indexOf('if(p==="\\/api\\/strategy-learning"&&m==="GET"){');
+  const end = worker.indexOf('if(p==="\\/api\\/strategy-learning"&&m==="POST"){', start);
+  assert.ok(start >= 0 && end > start, "strategy-learning GET route must exist");
+  const route = worker.slice(start, end);
+  assert.doesNotMatch(route, /CREATE TABLE|CREATE INDEX|ALTER TABLE/);
+  assert.match(route, /SELECT id,obstacle,strategy/);
+});
