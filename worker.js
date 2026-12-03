@@ -14,7 +14,20 @@ function sameOrigin(req){const o=req.headers.get("Origin");return !o||o===new UR
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const cat=(...parts)=>{const n=parts.reduce((a,b)=>a+b.length,0),o=new Uint8Array(n);let p=0;for(const x of parts){o.set(x,p);p+=x.length}return o};
 async function hkdf(ikm,salt,info,len){const key=await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]);return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info},key,len*8))}
+function isAllowedPushEndpoint(value){
+ try{
+  const u=new URL(value),host=u.hostname.toLowerCase();
+  if(u.protocol!=="https:"||u.username||u.password||(u.port&&u.port!=="443"))return false;
+  return host==="fcm.googleapis.com"||
+   host==="web.push.apple.com"||
+   host==="updates.push.services.mozilla.com"||
+   host==="push.services.mozilla.com"||
+   host.endsWith(".push.services.mozilla.com")||
+   host.endsWith(".notify.windows.com");
+ }catch{return false}
+}
 async function sendWebPush(sub,payload,env){
+ if(!isAllowedPushEndpoint(sub.endpoint))throw new Error("Unsupported push endpoint");
  const pub=unb64(env.VAPID_PUBLIC_KEY),priv=unb64(env.VAPID_PRIVATE_PKCS8);
  const endpoint=new URL(sub.endpoint),aud=endpoint.origin,now=Math.floor(Date.now()/1000);
  const enc=x=>b64(te.encode(x));
@@ -34,12 +47,41 @@ async function sendWebPush(sub,payload,env){
  const plain=cat(te.encode(JSON.stringify(payload)),new Uint8Array([2]));
  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce,tagLength:128},aes,plain));
  const rs=new Uint8Array([0,0,16,0]),body=cat(salt,rs,new Uint8Array([serverPub.length]),serverPub,cipher);
- const response=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream","TTL":"86400","Urgency":"high"},body});
+ const response=await fetch(sub.endpoint,{method:"POST",headers:{"Authorization":"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY,"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream","TTL":"86400","Urgency":"high"},body,redirect:"error"});
  return response.status;
 }
 async function dispatchPush(env,userId,reminder){
  const subs=await env.DB.prepare("SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?").bind(userId).all();
  for(const sub of subs.results||[]){try{const status=await sendWebPush(sub,{title:reminder.title,body:reminder.message||"Tienes un compromiso pendiente.",url:"/",tag:"hdp-"+reminder.id},env);if(status===404||status===410)await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=?").bind(sub.id).run();else if(status<200||status>=300)console.error("HDP_PUSH_PROVIDER_STATUS",status)}catch(e){console.error("HDP_PUSH_SEND_FAILURE",String(e))}}
+}
+
+async function processPushDeliveries(env,nowIso){
+ if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_PKCS8)return;
+ await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_error_category='attempt_limit',updated_at=? WHERE status='sending' AND lease_until<=? AND attempt_count>=5").bind(nowIso,nowIso).run();
+ const due=await env.DB.prepare("SELECT id FROM push_deliveries WHERE ((status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?)) AND attempt_count<5 ORDER BY next_attempt_at LIMIT 50").bind(nowIso,nowIso).all();
+ for(const item of due.results||[]){
+  const leaseToken=uuid(),leaseUntil=new Date(Date.parse(nowIso)+10*60*1000).toISOString();
+  const claim=await env.DB.prepare("UPDATE push_deliveries SET status='sending',attempt_count=attempt_count+1,lease_token=?,lease_until=?,updated_at=? WHERE id=? AND (((status IN ('pending','retry')) AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?)) AND attempt_count<5").bind(leaseToken,leaseUntil,nowIso,item.id,nowIso,nowIso).run();
+  if(Number(claim.meta?.changes||0)!==1)continue;
+  const delivery=await env.DB.prepare("SELECT d.id,d.user_id,d.reminder_id,d.subscription_id,d.attempt_count,r.title,r.message,s.endpoint,s.p256dh,s.auth FROM push_deliveries d JOIN reminders r ON r.id=d.reminder_id AND r.user_id=d.user_id LEFT JOIN push_subscriptions s ON s.id=d.subscription_id AND s.user_id=d.user_id WHERE d.id=? AND d.lease_token=? AND r.status='delivered'").bind(item.id,leaseToken).first();
+  if(!delivery){await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_error_category='reminder_or_subscription_missing',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(nowIso,item.id,leaseToken).run();continue}
+  if(!delivery.endpoint){await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_error_category='subscription_missing',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(nowIso,item.id,leaseToken).run();continue}
+  try{
+   const status=await sendWebPush({id:delivery.subscription_id,endpoint:delivery.endpoint,p256dh:delivery.p256dh,auth:delivery.auth},{title:delivery.title,body:delivery.message||"Tienes un compromiso pendiente.",url:"/",tag:"hdp-"+delivery.reminder_id},env);
+   if(status>=200&&status<300){const sentAt=new Date().toISOString(),recorded=await env.DB.prepare("UPDATE push_deliveries SET status='sent',sent_at=?,lease_until=NULL,lease_token=NULL,last_status_code=?,last_error_category=NULL,updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(sentAt,status,sentAt,item.id,leaseToken).run();if(Number(recorded.meta?.changes||0)===1)await env.DB.prepare("UPDATE push_subscriptions SET last_success_at=? WHERE id=? AND user_id=?").bind(sentAt,delivery.subscription_id,delivery.user_id).run();continue}
+   if(status===404||status===410){const failedAt=new Date().toISOString(),recorded=await env.DB.prepare("UPDATE push_deliveries SET status='failed',lease_until=NULL,lease_token=NULL,last_status_code=?,last_error_category='endpoint_gone',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(status,failedAt,item.id,leaseToken).run();if(Number(recorded.meta?.changes||0)===1)await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=? AND user_id=?").bind(delivery.subscription_id,delivery.user_id).run();continue}
+   const transient=status===429||status>=500;
+   const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)];
+   const retry=transient&&attempt<5;
+   const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
+   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,lease_token=NULL,last_status_code=?,last_error_category=?,updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(retry?'retry':'failed',next,status,retry?'provider_transient':'provider_permanent',new Date().toISOString(),item.id,leaseToken).run();
+  }catch(e){
+   const attempt=Number(delivery.attempt_count||1),delay=[60000,300000,900000,3600000][Math.min(attempt-1,3)],retry=attempt<5;
+   const next=retry?new Date(Date.now()+delay+Math.floor(Math.random()*15000)).toISOString():new Date().toISOString();
+   console.error("HDP_PUSH_OUTBOX_FAILURE",e?.name||"Error");
+   await env.DB.prepare("UPDATE push_deliveries SET status=?,next_attempt_at=?,lease_until=NULL,lease_token=NULL,last_error_category='network_or_crypto',updated_at=? WHERE id=? AND status='sending' AND lease_token=?").bind(retry?'retry':'failed',next,new Date().toISOString(),item.id,leaseToken).run();
+  }
+ }
 }
 
 export default {async fetch(req,env){
@@ -364,7 +406,7 @@ if(p==="/api/evolution"&&m==="GET"){const day=panamaDay();const sql="WITH RECURS
 if(p==="/api/stats"&&m==="GET"){const day=panamaDay();const sql="WITH days(d) AS (SELECT date(?, '-6 days') UNION ALL SELECT date(d, '+1 day') FROM days WHERE d<?), totals AS (SELECT completed_on d,COUNT(*) c FROM (SELECT completed_on FROM habit_completions WHERE user_id=? UNION ALL SELECT completed_on FROM routine_completions WHERE user_id=?) WHERE completed_on BETWEEN date(?, '-6 days') AND ? GROUP BY completed_on) SELECT days.d day,COALESCE(totals.c,0) completed FROM days LEFT JOIN totals ON totals.d=days.d ORDER BY days.d";const daily=(await env.DB.prepare(sql).bind(day,day,user.id,user.id,day,day).all()).results;const completed=daily.reduce((n,x)=>n+Number(x.completed||0),0);return json({completed,period_days:7,daily})}
 
  if(p==="/api/push/public-key"&&m==="GET")return env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8?json({publicKey:env.VAPID_PUBLIC_KEY}):json({error:"Notificaciones no disponibles: el servidor debe tener configuradas ambas claves VAPID."},503);
- if(p==="/api/push/subscribe"&&m==="POST"){const d=await read(req),sub=d.subscription;if(!sub||typeof sub.endpoint!=="string"||!sub.endpoint.startsWith("https://")||!sub.keys||typeof sub.keys.p256dh!=="string"||typeof sub.keys.auth!=="string"||sub.endpoint.length>2048)return json({error:"Suscripción inválida."},400);await env.DB.prepare("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth").bind(uuid(),user.id,sub.endpoint,sub.keys.p256dh,sub.keys.auth).run();return json({ok:true})}
+ if(p==="/api/push/subscribe"&&m==="POST"){const d=await read(req),sub=d.subscription;if(!sub||typeof sub.endpoint!=="string"||sub.endpoint.length>2048||!isAllowedPushEndpoint(sub.endpoint)||!sub.keys||typeof sub.keys.p256dh!=="string"||typeof sub.keys.auth!=="string"||sub.keys.p256dh.length>256||sub.keys.auth.length>128)return json({error:"Suscripción inválida."},400);await env.DB.prepare("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth").bind(uuid(),user.id,sub.endpoint,sub.keys.p256dh,sub.keys.auth).run();return json({ok:true})}
  if(p==="/api/push/unsubscribe"&&m==="POST"){const d=await read(req);if(typeof d.endpoint!=="string")return json({error:"Endpoint inválido."},400);await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?").bind(d.endpoint,user.id).run();return json({ok:true})}
  if(p==="/api/push/status"&&m==="GET"){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id=?").bind(user.id).first();return json({enabled:Number(r?.n||0)>0})}
  if(p==="/api/reminders"&&m==="GET"){const rows=await env.DB.prepare("SELECT id,title,message,category,scheduled_at,status,created_at,delivered_at FROM reminders WHERE user_id=? AND status!='cancelled' ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,scheduled_at LIMIT 100").bind(user.id).all();return json({reminders:rows.results||[]})}
@@ -380,7 +422,7 @@ return json({error:"Ruta no encontrada."},404)
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS early_warning_alerts (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,signal_date TEXT NOT NULL,signal_type TEXT NOT NULL,severity TEXT NOT NULL,title TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,resolved_at TEXT,UNIQUE(user_id,signal_date))").run();
  const now=new Date(),nowIso=now.toISOString(),day=panamaDay(),parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Panama",hour:"2-digit",hourCycle:"h23"}).formatToParts(now),hour=Number(parts.find(x=>x.type==="hour")?.value||-1);
  const due=await env.DB.prepare("SELECT id,user_id,title,message FROM reminders WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at LIMIT 50").bind(nowIso).all(),rows=due.results||[];
- for(const r of rows){const notificationId="reminder-"+r.id;const claim=await env.DB.batch([env.DB.prepare("UPDATE reminders SET status='delivered',delivered_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND scheduled_at<=?").bind(nowIso,r.id,nowIso),env.DB.prepare("INSERT OR IGNORE INTO notification_inbox(id,user_id,reminder_id,title,message) SELECT ?,user_id,id,title,message FROM reminders WHERE id=? AND status='delivered' AND delivered_at=?").bind(notificationId,r.id,nowIso)]);if(Number(claim?.[0]?.meta?.changes||0)>0&&env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_PKCS8)await dispatchPush(env,r.user_id,r)}
+ if(rows.length){for(const r of rows){const subs=await env.DB.prepare("SELECT id FROM push_subscriptions WHERE user_id=?").bind(r.user_id).all();const statements=[env.DB.prepare("UPDATE reminders SET status='delivered',delivered_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status='pending'").bind(nowIso,r.id,r.user_id),env.DB.prepare("INSERT OR IGNORE INTO notification_inbox(id,user_id,reminder_id,title,message) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM reminders WHERE id=? AND user_id=? AND status='delivered')").bind(uuid(),r.user_id,r.id,r.title,r.message,r.id,r.user_id)];for(const sub of subs.results||[])statements.push(env.DB.prepare("INSERT OR IGNORE INTO push_deliveries(id,user_id,reminder_id,subscription_id,idempotency_key) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM reminders WHERE id=? AND user_id=? AND status='delivered')").bind(uuid(),r.user_id,r.id,sub.id,r.id+":"+sub.id,r.id,r.user_id));await env.DB.batch(statements)}}await processPushDeliveries(env,nowIso)
  const period=hour>=5&&hour<12?"morning":hour>=12&&hour<17?"afternoon":hour>=17&&hour<22?"evening":null;
  if(period){
   const candidates=await env.DB.prepare("SELECT u.id AS user_id,COALESCE(p.preferred_period,'morning') AS preferred_period,COALESCE(p.intensity,'balanced') AS intensity FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.status='active' AND COALESCE(p.preferred_period,'morning')=?").bind(period).all();
