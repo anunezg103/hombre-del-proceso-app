@@ -1,0 +1,15 @@
+name: Recovery route contract
+on:
+  push:
+    branches: ["fix/recovery-route-contract-v174"]
+  pull_request:
+    branches: ["main"]
+jobs:
+  recovery-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/recovery-route-contract.test.mjs
