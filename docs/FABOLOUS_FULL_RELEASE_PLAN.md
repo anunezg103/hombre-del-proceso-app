@@ -1,0 +1,77 @@
+# FABOLOUS — cierre integral y criterios de entrega
+
+## Rama de trabajo
+- Rama: `feat/fabolous-full-release-v1`
+- Base funcional: `feat/jaguar-level-up-ritual-v174` (descendiente de main, incluye evolución Jaguar y ritual de misión).
+- Entorno de destino: Preview aislado; producción y PR #12 permanecen intactos.
+- No hacer merge a `main` ni cambiar tráfico de producción sin autorización.
+
+## Estado de auditoría (2026-12-03)
+La aplicación existente es un Cloudflare Worker monolítico con módulos de cuenta, hábitos, misión diaria, rutinas, desafíos, objetivos, planes semanales, seguimiento, progresión adaptativa, XP/niveles, recompensas, aprendizaje de estrategias, alertas tempranas, recordatorios, notificaciones push, exportación y eliminación de cuenta.
+
+Workers observados:
+- `hdp-mvp-preview`: Preview principal, con D1 aislada `b576da32-62eb-4b1c-b659-cd851e8817d0`.
+- `hdp-jaguar-preview-v174`: Preview Jaguar, con D1 aislada diferente.
+- `fabolous-personal-cinematic-prototype`: prototipo humano independiente sin persistencia.
+No asumir que los tres entornos comparten datos o despliegues.
+
+## Jaguar
+- Mantenerlo como sistema independiente de acompañamiento.
+- No reemplazarlo con el avatar humano.
+- Verificar su progresión y ritual con pruebas de regresión antes de consolidar.
+- No afirmar validación visual del modelo en Android hasta comprobarlo en el dispositivo.
+
+## Avatar humano — arquitectura aprobada
+Separar:
+- `lifeStage`: etapa narrativa (niñez, adolescencia, adultez, adultez atlética).
+- `developmentProfile`: capacidades elegidas (fuerza/condición, conocimiento, disciplina, bienestar, liderazgo, relaciones).
+Reglas:
+- El progreso intelectual o social no modifica la musculatura.
+- La etapa atlética es opcional y depende de metas físicas sostenidas.
+- Fallar o pausar no envejece hacia atrás ni degrada el cuerpo.
+- Avatar infantil vestido, neutral y no sexualizado.
+- No cámara, fotos, reconocimiento facial ni biometría.
+
+## Evaluación de motor 3D
+Ara 3D Gen (`olatunde85/3d-gen`) es la primera opción técnica a validar:
+- Código MIT; datos de personaje MakeHuman CC0 1.0, según sus archivos de licencia.
+- El parámetro `age` cubre aproximadamente 1–90 años; los puntos de referencia del proyecto son 11 años (0.1875), 25 años (0.5) y 90 años (1.0).
+- El motor mezcla morph targets de infancia/juventud/adultez y permite controlar musculatura por separado.
+- Exporta GLB riggeado y animado.
+- El comentario del propio motor advierte que algunos morph targets de bebé no están distribuidos; no utilizar edades inferiores a 11 sin comprobar el resultado.
+- Validar el modelo a 11 años como inicio infantil, 16–17 como adolescencia y 25–30 como adultez.
+- Generar las etapas con la misma semilla y parámetros de identidad (piel, ojos, cabello y rasgos) para mantener continuidad.
+- Preferir detalle bajo para móvil (aprox. 5–10k triángulos) y medir tamaño real de GLB.
+- Verificar si el exportador preserva morph targets; si no, usar GLB por etapa y transición visual controlada.
+
+## Recuperación de contraseña
+Existe una rama separada con flujo Mailjet:
+- `/api/forgot-password` y `/api/reset-password`.
+- Tokens de un solo uso, hash, expiración de 15 minutos y cierre de sesiones después del cambio.
+- Depende de `MAILJET_API_KEY`, `MAILJET_SECRET_KEY` y `MAILJET_SENDER_EMAIL`.
+- No se han confirmado secretos en el Worker principal; sin ellos el endpoint devuelve 503 y no modifica la cuenta.
+- Portar el código de forma quirúrgica solo después de revisión y probar el flujo en D1 Preview.
+- No alterar contraseñas ni cuentas reales durante pruebas.
+
+## Plan de cierre
+1. Congelar el estado de la rama base y comparar los despliegues de Preview.
+2. Auditar rutas, autenticación, autorización por usuario, CSRF/origen, límites de entrada y consultas D1.
+3. Integrar y ejecutar pruebas automatizadas de módulos principales y seguridad.
+4. Portar recuperación por correo con manejo explícito de proveedor no configurado.
+5. Producir y revisar cuatro modelos humanos con continuidad de identidad; no sustituir el prototipo CSS hasta validar los GLB.
+6. Integrar perfil y progresión del avatar con feature flag y migración D1 aditiva.
+7. Optimizar carga móvil, accesibilidad, fallback sin WebGL y movimiento reducido.
+8. Desplegar solo a Preview, ejecutar smoke tests y regresión.
+9. Entregar URL de Preview, versión/commit, matriz de pruebas y pendientes.
+
+## Criterios de aceptación para el Preview final
+- Registro, login, logout y recuperación probados con cuenta de prueba.
+- Aislamiento entre usuarios confirmado en las rutas protegidas.
+- Hábitos, misión, rutinas, progreso, XP, recompensas y exportación consistentes tras recarga.
+- No duplicar XP por reintentos o llamadas repetidas.
+- Jaguar y avatar humano mantienen progresiones independientes.
+- La identidad humana es reconocible entre etapas; metas no físicas no alteran el cuerpo.
+- Fallback usable si el GLB/WebGL falla o el dispositivo tiene recursos limitados.
+- UI usable en Android móvil, sin desbordamientos ni controles inaccesibles.
+- Ninguna escritura sobre producción ni modificación destructiva de datos.
+- Cada afirmación de validación respaldada por prueba ejecutada; las pruebas manuales pendientes se identifican expresamente.
