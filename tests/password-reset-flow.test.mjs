@@ -16,3 +16,5 @@ test("login UI provides a visible recovery action and reset-link landing form",(
 
 test("expired or disabled-account reset tokens cannot invalidate active sessions",()=>{assert.match(routes,/DELETE FROM sessions WHERE user_id=\(SELECT t\.user_id FROM password_reset_tokens t JOIN users u ON u\.id=t\.user_id WHERE t\.token_hash=\? AND t\.expires_at>\? AND u\.status='active'\)/);});
 test("reset token is removed from the address bar immediately after capture",()=>{assert.match(worker,/let resetToken=new URL\(location\.href\)[\s\S]*?history\.replaceState/);});
+test("forgot-password email validator uses whitespace and dot escapes correctly",()=>{assert.ok(routes.includes("if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)"));});
+test("password reset pages suppress referrer transmission",()=>{assert.ok(worker.includes('"referrer-policy":"no-referrer"'));});
