@@ -8,7 +8,7 @@ on:
       - "scripts/check-avatar-glb.mjs"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-avatar-models:
     runs-on: ubuntu-latest
@@ -109,6 +109,19 @@ jobs:
           done
       - name: Validate GLB structure, rigging, size and geometry
         run: node scripts/check-avatar-glb.mjs ara/out
+      - name: Record asset licensing
+        run: |
+          cat > ara/out/LICENSE.txt <<'EOF'
+          FABOLOUS human avatar models — asset provenance
+
+          Character geometry, rig and MakeHuman system assets are derived from
+          MakeHuman Community data released under CC0 1.0 (public domain).
+          The Ara 3D Gen generator source is MIT-licensed:
+          https://github.com/olatunde85/3d-gen
+
+          These models were generated from the CC0 source data. No motion-capture
+          animation clips are included in this build.
+          EOF
       - name: Upload generated avatar models for review
         uses: actions/upload-artifact@v4
         with:
@@ -116,3 +129,20 @@ jobs:
           path: ara/out/*
           if-no-files-found: error
           retention-days: 14
+      - name: Publish validated avatar models as a prerelease asset bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fabolous-avatar-models-v1
+          name: FABOLOUS Avatar Models v1
+          target_commitish: feat/fabolous-full-release-v1
+          prerelease: true
+          draft: false
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            ara/out/*.glb
+            ara/out/avatar-manifest.json
+            ara/out/LICENSE.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
