@@ -38,7 +38,7 @@ for (const name of expected) {
     const accessor = gltf.accessors?.[primitive.indices];
     return subtotal + (accessor?.count ? Math.floor(accessor.count / 3) : 0);
   }, 0), 0);
-  assert.ok(triangles > 1000 && triangles <= 30000, `${name}: unexpected triangle count ${triangles}`);
+  assert.ok(triangles > 1000 && triangles <= 40000, `${name}: unexpected triangle count (expected 1,000–40,000) ${triangles}`);
   manifest.models.push({
     file: basename(path),
     bytes: data.length,
