@@ -12,4 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/recovery-route-contract.test.mjs
+      - name: Check Worker JavaScript syntax
+        run: node --input-type=module --check < worker.js
+      - name: Run recovery contract regression tests
+        run: node --test tests/recovery-route-contract.test.mjs
