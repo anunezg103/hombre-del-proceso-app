@@ -44,4 +44,5 @@ test("completing the daily mission refreshes progress and evolves the jaguar imm
   assert.notEqual(start, -1, "daily mission completion handler must exist");
   assert.notEqual(complete, -1, "completion must persist through the API");
   assert.ok(refresh > complete && refresh < reset, "progress must refresh after mission completion and before the reset handler");
+  assert.match(worker.slice(complete, reset), /try\{await renderProgress\(\)\}catch\(progressError\)/, "a progress refresh failure must not misreport a successfully saved mission");
 });
