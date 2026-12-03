@@ -55,16 +55,16 @@ test("migration enforces presentation values and cascades with account deletion"
   db.exec("CREATE TABLE users(id TEXT PRIMARY KEY)");
   db.exec(migration);
   db.prepare("INSERT INTO users(id) VALUES (?)").run("user-a");
+  db.prepare("INSERT INTO users(id) VALUES (?)").run("user-b");
   const insert = db.prepare("INSERT INTO avatar_profiles(user_id,presentation) VALUES (?,?)");
   insert.run("user-a","female");
-  assert.throws(() => insert.run("user-a","other"), /UNIQUE constraint failed/);
-  assert.throws(() => db.prepare("INSERT INTO avatar_profiles(user_id,presentation) VALUES (?,?)").run("user-a","other"), /UNIQUE constraint failed/);
+  assert.throws(() => insert.run("user-b","other"), /CHECK constraint failed/);
   db.prepare("DELETE FROM users WHERE id=?").run("user-a");
   assert.equal(db.prepare("SELECT COUNT(*) n FROM avatar_profiles").get().n,0);
   db.close();
 });
 
-test("avatar selector and fitness/knowledge/leadership mission options are present", () => {
+test("fitness, knowledge and leadership mission options are present", () => {
   const pageMatch = worker.match(/^const PAGE = ("(?:\\.|[^"\\])*");/s);
   assert.ok(pageMatch);
   const page = JSON.parse(pageMatch[1]);
