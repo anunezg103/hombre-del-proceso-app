@@ -82,10 +82,9 @@ if(p==="/vapid-setup"&&m==="GET")return new Response("<!doctype html><html lang=
   const ip=req.headers.get("CF-Connecting-IP")||"unknown",ipKey="password-reset-confirm:"+ip;
   if(await authLimited(env,ipKey))return json({error:"Demasiados intentos. Espera 15 minutos antes de volver a intentarlo."},429);
   await authFailure(env,ipKey);
-  const row=await env.DB.prepare("SELECT t.user_id FROM password_reset_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=? AND t.expires_at>? AND u.status='active'").bind(await sha(raw),new Date().toISOString()).first();
-  if(!row)return json({error:"El enlace no es válido o ha vencido. Solicita uno nuevo."},400);
-  const salt=b64(crypto.getRandomValues(new Uint8Array(16))),digest=await pass(salt,pw);
-  await env.DB.batch([env.DB.prepare("UPDATE users SET password_hash=? WHERE id=?").bind(salt+":"+digest,row.user_id),env.DB.prepare("DELETE FROM password_reset_tokens WHERE user_id=?").bind(row.user_id),env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(row.user_id)]);
+  const tokenHash=await sha(raw),now=new Date().toISOString(),salt=b64(crypto.getRandomValues(new Uint8Array(16))),digest=await pass(salt,pw);
+  const results=await env.DB.batch([env.DB.prepare("UPDATE users SET password_hash=? WHERE id=(SELECT t.user_id FROM password_reset_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=? AND t.expires_at>? AND u.status='active')").bind(salt+":"+digest,tokenHash,now),env.DB.prepare("DELETE FROM sessions WHERE user_id=(SELECT user_id FROM password_reset_tokens WHERE token_hash=?)").bind(tokenHash),env.DB.prepare("DELETE FROM password_reset_tokens WHERE token_hash=? AND expires_at>?").bind(tokenHash,now)]);
+  if(!Number(results?.[0]?.meta?.changes||0))return json({error:"El enlace no es válido o ha vencido. Solicita uno nuevo."},400);
   return json({ok:true});
  }
  if(p==="/api/register"&&m==="POST"){
