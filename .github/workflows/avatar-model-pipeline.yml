@@ -32,8 +32,18 @@ jobs:
       - name: Download CC0 MakeHuman assets and build generator library
         working-directory: ara
         run: |
-          # Motion-capture downloads are unnecessary for these static rigged avatar stages.
+          # Skip the large general mocap pack; only the small Idle clip is exported.
           sed -i '/await fetchMocap();/d' scripts/setup-assets.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("scripts/export-cli.ts")
+          s = p.read_text()
+          s = s.replace("import { exportCharacter, type ExportFormat } from '../src/export';", "import { planExport, runExport, type ExportFormat } from '../src/export';")
+          s = s.replace("const file = await exportCharacter(lib, ch, f);", "const file = await runExport(lib, ch, planExport(ch, { mode: ch.rig ? 'animated' : 'static', format: f, clips: ch.rig ? ['idle'] : [], packaging: 'embedded', clipMesh: false, rootMotion: false, loopSuffix: false, weaponFile: 'held', stageProps: false }));")
+          if "exportCharacter(lib, ch, f)" in s or "planExport, runExport" not in s:
+              raise SystemExit("Could not configure single Idle animation export")
+          p.write_text(s)
+          PY
           npx tsx scripts/setup-assets.ts
       - name: Generate the eight identity-consistent stage models
         working-directory: ara
@@ -132,8 +142,8 @@ jobs:
       - name: Publish validated avatar models as a prerelease asset bundle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: fabolous-avatar-models-v1
-          name: FABOLOUS Avatar Models v1
+          tag_name: fabolous-avatar-models-v2
+          name: FABOLOUS Avatar Models v2
           target_commitish: feat/fabolous-full-release-v1
           prerelease: true
           draft: false
