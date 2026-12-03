@@ -29,6 +29,7 @@ test("life-stage evolution is independent from fitness specialization", () => {
   assert.match(api, /8-fitness/);
   assert.match(api, /modelKey:saved\.presentation\+"_"\+lifeStage/);
   assert.match(api, /stageProgress/);
+  assert.match(api, /progressLabel:total>=18&&fitness<8/);
 });
 
 test("new mission domains are accepted and mapped to distinct development profiles", () => {
@@ -73,6 +74,7 @@ test("fitness, knowledge and leadership mission options are present", () => {
   assert.match(page, /value="leadership">Liderazgo y responsabilidad/);
   assert.match(page, /id="personalAvatarCard"/);
   assert.match(page, /id="personalAvatarModel"/);
+  assert.match(page, /id="personalAvatarProgressLabel"/);
   assert.match(page, /data-avatar-presentation="male"/);
   assert.match(page, /data-avatar-presentation="female"/);
   assert.match(page, /prefers-reduced-motion:reduce/);
