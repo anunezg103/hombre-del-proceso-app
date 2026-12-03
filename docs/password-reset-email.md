@@ -1,36 +1,27 @@
 # Recuperación de contraseña por correo
 
 ## Estado
-Implementación aislada en `feature/password-reset-email-v174` y desplegada únicamente en el Worker de PREVIEW `hdp-jaguar-preview-v174` el 3 de diciembre de 2026. No está fusionada con la línea base ni desplegada en producción.
+Implementación aislada en `feature/password-reset-email-v174` y desplegada únicamente en el Worker de PREVIEW `hdp-jaguar-preview-v174`. No está fusionada con la línea base `baseline/cloudflare-v174-2026-12-02` ni desplegada en producción.
 
-La versión desplegada mantiene el código V174 de referencia y añade el flujo de recuperación por correo. El código desplegado coincide exactamente con el archivo `worker.js` de esta rama.
+La rama conserva V174 como referencia. La recuperación por correo requiere un proveedor externo configurado; el código de recuperación de respaldo solo puede generarse desde una sesión autenticada.
 
-## Proveedor de piloto gratuito
-Se utiliza Mailjet Free:
-- 6.000 emails al mes.
-- 200 emails por día.
-- Hasta 1.000 contactos.
-- No requiere tarjeta para registrarse en el plan gratuito.
+## Proveedor del piloto
+Se preparó integración con Mailjet. La disponibilidad, límites y condiciones comerciales del plan gratuito deben confirmarse directamente en Mailjet antes de usarlo; no se consideran garantías de entrega.
 
-Mailjet permite verificar una dirección de remitente individual mediante un enlace enviado a esa dirección; no es obligatorio tener un dominio propio para la prueba inicial.
-
-**Limitación de entregabilidad:** Mailjet desaconseja usar remitentes de Gmail, Yahoo, Outlook u otros servicios gratuitos. Los mensajes pueden caer en spam o no entregarse. Este modo solo sirve para un piloto controlado; no debe considerarse una solución de producción fiable.
-
-Para un lanzamiento público, utilizar un dominio propio y configurar SPF, DKIM y DMARC. La cuenta Cloudflare conectada actualmente no muestra zonas DNS administradas; si el dominio se administra en otro proveedor, los registros deberán configurarse allí.
+Para un lanzamiento público, utilizar un dominio propio y configurar SPF, DKIM y DMARC. Una dirección gratuita puede servir para una prueba técnica si Mailjet la acepta, pero no es una configuración recomendable para producción.
 
 ## Configuración pendiente en PREVIEW
-1. Crear una cuenta gratuita en Mailjet.
-2. En Mailjet, abrir Ajustes de la cuenta → Remitentes y dominios → Añadir una dirección de remitente.
-3. Introducir una dirección de correo que controles y confirmar el enlace recibido.
-4. Obtener la API Key y Secret Key.
-5. En el Worker de PREVIEW, añadir como secretos:
+En Cloudflare Dashboard:
+1. Abrir **Workers & Pages** → `hdp-jaguar-preview-v174` → **Settings** → **Variables and Secrets**.
+2. Añadir como secretos:
    - `MAILJET_API_KEY`
    - `MAILJET_SECRET_KEY`
-6. Añadir como variables:
-   - `MAILJET_SENDER_EMAIL`: exactamente la dirección verificada.
+3. Añadir como variables:
+   - `MAILJET_SENDER_EMAIL`: exactamente la dirección verificada en Mailjet.
    - `MAILJET_SENDER_NAME`: `HOMBRE DEL PROCESO`.
+4. Guardar y desplegar los cambios del Worker de PREVIEW.
 
-No colocar claves en el repositorio ni compartirlas por chat. No configurar todavía en producción.
+No colocar claves en el repositorio ni compartirlas por chat. No configurar todavía en producción. Actualmente no hay secretos Mailjet configurados en el Worker de PREVIEW; por tanto, el envío real todavía no está habilitado.
 
 ## Seguridad implementada
 - Token aleatorio de 256 bits; solo se almacena SHA-256.
@@ -42,17 +33,26 @@ No colocar claves en el repositorio ni compartirlas por chat. No configurar toda
 - Los tokens vencidos no pueden cerrar sesiones activas.
 - El token se elimina de la barra de direcciones después de capturarse y se aplica `Referrer-Policy: no-referrer`.
 - Si el proveedor no está configurado o rechaza el envío, no se modifica la cuenta ni la contraseña.
+- Para nuevas cuentas, se solicita guardar un código de respaldo mostrado una sola vez tras el registro. El código no puede recuperarse retroactivamente si el usuario no lo guardó.
 
-## Validación
-- Sintaxis JavaScript del Worker: correcta en GitHub Actions.
-- 10 pruebas de regresión: aprobadas en el workflow `Password reset validation`, ejecución `47184200483`.
-- Despliegue de preview: correcto, versión `83c1fd63-8dc1-4472-993c-f8ec3eaa7215`, 100% del tráfico del Worker de preview.
-- Verificación de coincidencia: el código descargado del Worker coincide exactamente con el `worker.js` de esta rama.
+## Validación automatizada
+- Workflow **V174 recovery validation**: ejecución `47186990581`, completada correctamente.
+- Workflow **Password reset validation**: ejecución `47186990372`, completada correctamente.
+- 12 pruebas de regresión aprobadas, incluyendo generación y hash de tokens, expiración, uso único, actualización de contraseña, revocación de sesiones, respuesta genérica, configuración requerida del proveedor, protección de URL y código de respaldo tras el registro.
+- Estas pruebas validan el código y sus invariantes; no demuestran que un correo real haya sido entregado ni que el flujo se haya completado desde Android.
 
-## Pruebas todavía pendientes
+## Despliegue y límites
+- Worker actualizado: `hdp-jaguar-preview-v174`.
+- Deployment ID registrado: `99494221942240bf938dd4bf0ca76654`.
+- Entorno: PREVIEW únicamente.
+- No se ha promovido a producción.
+- La línea base V174 permanece separada y sin modificaciones por esta rama.
+
+## Pruebas funcionales pendientes
 1. Configurar Mailjet y los secretos únicamente en PREVIEW.
-2. Solicitar recuperación desde Android con una cuenta de prueba propia.
-3. Confirmar llegada a bandeja principal/spam.
-4. Verificar expiración, reutilización del token y sesiones revocadas.
-5. Probar límites de solicitudes y correos no registrados.
-6. No promover a producción hasta superar estas pruebas y disponer de un remitente autenticado con dominio propio.
+2. Solicitar recuperación desde Android con una cuenta de prueba controlada.
+3. Confirmar recepción en bandeja principal o spam.
+4. Completar el cambio de contraseña y comprobar que la contraseña anterior deja de funcionar.
+5. Verificar expiración, reutilización del token y revocación de sesiones.
+6. Probar límites de solicitudes y respuesta para correos no registrados.
+7. No promover a producción hasta superar estas pruebas y disponer de un remitente autenticado con dominio propio.
