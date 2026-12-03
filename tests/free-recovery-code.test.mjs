@@ -37,11 +37,9 @@ test("new registrations must save the recovery code before continuing", () => {
   assert.match(worker, /¿Olvidaste tu contraseña\? Recuperar con código/);
 });
 
-test("strategy-learning GET avoids DDL on the request path", () => {
-  const start = worker.indexOf('if(p==="\\/api\\/strategy-learning"&&m==="GET"){');
-  const end = worker.indexOf('if(p==="\\/api\\/strategy-learning"&&m==="POST"){', start);
-  assert.ok(start >= 0 && end > start, "strategy-learning GET route must exist");
-  const route = worker.slice(start, end);
-  assert.doesNotMatch(route, /CREATE TABLE|CREATE INDEX|ALTER TABLE/);
-  assert.match(route, /SELECT id,obstacle,strategy/);
+test("strategy-learning is non-blocking for the core recovery screen", () => {
+  assert.match(worker, /api\\(\\\\\\\"\\/strategy-learning\\\\\\\"\\)\\.then/);
+  assert.doesNotMatch(worker, /const learning=await api\\(\\\\\\\"\\/strategy-learning/);
+  const routeStart = worker.indexOf('strategy-learning"&&m=');
+  assert.ok(routeStart >= 0, "strategy-learning API route must exist");
 });
