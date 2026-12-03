@@ -150,3 +150,30 @@ Fuentes revisadas:
 - Esquema SQLite de D1 consultado en modo lectura.
 
 No se realizaron capturas de pantalla, automatización de navegador, interacción real con Android ni transacciones de usuario. No se afirma que esas pruebas hayan pasado.
+
+
+## 11. Hallazgo adicional: rutas duplicadas de recuperación
+
+La inspección completa del router encontró dos bloques `GET /api/recovery` y dos bloques `POST /api/recovery` dentro del mismo manejador. El primer bloque de cada método responde antes de que la ejecución alcance al segundo; por tanto, el segundo bloque queda inalcanzable.
+
+Impacto:
+- Hay dos implementaciones distintas de la misma funcionalidad.
+- La primera implementación de POST selecciona estrategia usando historial de evaluaciones y crea una revisión a tres días.
+- La segunda implementación de POST registra una recomendación fija y no crea esa revisión.
+- La primera implementación es la que actualmente prevalece por orden del router.
+- La duplicación aumenta el riesgo de que una futura corrección se aplique al bloque equivocado.
+
+Clasificación: **P1 — deuda técnica y riesgo de comportamiento inconsistente**, no evidencia por sí sola de caída del servicio.
+
+Acción recomendada:
+1. No modificar V174.
+2. En una rama de corrección separada, consolidar GET y POST en un único bloque por método.
+3. Definir un contrato JSON único y comprobar que coincide con lo que consume el frontend.
+4. Añadir pruebas de regresión para los siete obstáculos, registro del evento y programación de revisión.
+5. Desplegar únicamente a preview tras aprobación y pruebas.
+
+La búsqueda estática encontró 60 rutas API declaradas, con 58 combinaciones únicas de ruta/método debido a estos dos pares duplicados.
+
+## 12. Estado de auditoría actualizado
+
+La auditoría de código estático ya identificó una corrección prioritaria concreta. No se realizó todavía una prueba de ejecución de la ruta de recuperación ni se cambió su comportamiento. La versión 174 continúa protegida e intacta.
