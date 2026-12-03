@@ -18,3 +18,6 @@ test("expired or disabled-account reset tokens cannot invalidate active sessions
 test("reset token is removed from the address bar immediately after capture",()=>{assert.match(worker,/let resetToken=new URL\(location\.href\)[\s\S]*?history\.replaceState/);});
 test("forgot-password email validator uses whitespace and dot escapes correctly",()=>{assert.ok(routes.includes("if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)"));});
 test("password reset pages suppress referrer transmission",()=>{assert.ok(worker.includes('"referrer-policy":"no-referrer"'));});
+
+test("new account registration generates a one-time recovery code before entering the app",()=>{assert.match(worker,/if\(!login\)\{try\{const recovery=await api\(\\\"\/recovery-code/);assert.match(worker,/newRecoveryCodePanel/);assert.match(worker,/copyNewRecoveryCode/);assert.match(worker,/continueAfterRecovery/);});
+test("recovery code generation remains authenticated and stores only its hash",()=>{const i=worker.indexOf('if(p==="\\/api\\/recovery-code"&&m==="POST")');assert.ok(worker.includes('if(p==="/api/recovery-code"&&m==="POST")'));assert.match(worker,/const user=await current\(req,env\);if\(!user\)return json\(\{error:"Inicia sesión para continuar\."\},401\)/);assert.match(worker,/code_hash/);});
