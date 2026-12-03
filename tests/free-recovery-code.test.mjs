@@ -29,6 +29,8 @@ test("successful recovery consumes the code and invalidates sessions", () => {
 
 test("new registrations are prompted to generate and save a recovery code", () => {
   assert.match(worker, /if\(!login\)\{try\{const recovery=await api\(\\\"\/recovery-code/);
-  assert.match(worker, /window\.prompt\(\\\"GUARDA TU CÓDIGO DE RECUPERACIÓN/);
+  assert.match(worker, /newRecoveryCodePanel/);
+  assert.match(worker, /copyNewRecoveryCode/);
+  assert.match(worker, /continueAfterRecovery/);
   assert.match(worker, /¿Olvidaste tu contraseña\? Recuperar con código/);
 });
