@@ -35,3 +35,13 @@ test("breathing animation preserves stage-specific torso height", () => {
   assert.match(worker, /torso\.scale\.y=torsoBaseY\+Math\.sin\(t\*1\.65\)\*\.008/);
   assert.doesNotMatch(worker, /torso\.scale\.y=\.49\+Math\.sin/);
 });
+
+test("completing the daily mission refreshes progress and evolves the jaguar immediately", () => {
+  const start = worker.indexOf("missionComplete");
+  const complete = worker.indexOf("/daily-mission/complete", start);
+  const refresh = worker.indexOf("await renderProgress()", complete);
+  const reset = worker.indexOf("missionReset", complete);
+  assert.notEqual(start, -1, "daily mission completion handler must exist");
+  assert.notEqual(complete, -1, "completion must persist through the API");
+  assert.ok(refresh > complete && refresh < reset, "progress must refresh after mission completion and before the reset handler");
+});
