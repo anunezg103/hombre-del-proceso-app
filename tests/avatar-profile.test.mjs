@@ -71,4 +71,11 @@ test("fitness, knowledge and leadership mission options are present", () => {
   assert.match(page, /value="fitness">Condición física/);
   assert.match(page, /value="knowledge">Aprendizaje y conocimiento/);
   assert.match(page, /value="leadership">Liderazgo y responsabilidad/);
+  assert.match(page, /id="personalAvatarCard"/);
+  assert.match(page, /id="personalAvatarModel"/);
+  assert.match(page, /data-avatar-presentation="male"/);
+  assert.match(page, /data-avatar-presentation="female"/);
+  assert.match(page, /prefers-reduced-motion:reduce/);
+  assert.match(page, /async function renderPersonalAvatar\(\)/);
+  assert.match(page, /await renderPersonalAvatar\(\)/);
 });
