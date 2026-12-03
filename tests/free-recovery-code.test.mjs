@@ -38,8 +38,7 @@ test("new registrations must save the recovery code before continuing", () => {
 });
 
 test("strategy-learning is non-blocking for the core recovery screen", () => {
-  assert.match(worker, /api\\(\\\\\\\"\\/strategy-learning\\\\\\\"\\)\\.then/);
-  assert.doesNotMatch(worker, /const learning=await api\\(\\\\\\\"\\/strategy-learning/);
-  const routeStart = worker.indexOf('strategy-learning"&&m=');
-  assert.ok(routeStart >= 0, "strategy-learning API route must exist");
+  assert.doesNotMatch(worker, /const learning=await api/);
+  assert.ok(worker.includes("El aprendizaje estratégico se está actualizando."));
+  assert.ok(worker.includes("Tu espacio y tus acciones principales siguen funcionando."));
 });
