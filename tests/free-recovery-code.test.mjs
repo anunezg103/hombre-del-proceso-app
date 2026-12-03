@@ -25,7 +25,7 @@ test("recovery requires account email, a valid code, and a strong new password",
 });
 
 test("successful recovery consumes the code and invalidates sessions", () => {
-  assert.match(worker, /DELETE FROM recovery_codes WHERE user_id=\?/);
+  assert.match(worker, /DELETE FROM recovery_codes WHERE user_id=\? AND code_hash=\?/);
   assert.match(worker, /DELETE FROM sessions WHERE user_id=\? AND EXISTS \(SELECT 1 FROM users WHERE id=\? AND password_hash=\?\)/);
 });
 
