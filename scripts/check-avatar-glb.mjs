@@ -34,6 +34,8 @@ for (const name of expected) {
   assert.ok(gltf.meshes?.length, `${name}: missing mesh`);
   assert.ok(gltf.materials?.length, `${name}: missing materials`);
   assert.ok(gltf.skins?.length, `${name}: expected a rigged/skinned avatar`);
+  assert.equal(gltf.animations?.length, 1, `${name}: expected one lightweight idle animation`);
+  assert.match(gltf.animations[0].name, /idle/i, `${name}: expected an Idle animation clip`);
   const triangles = (gltf.meshes ?? []).reduce((sum, mesh) => sum + (mesh.primitives ?? []).reduce((subtotal, primitive) => {
     const accessor = gltf.accessors?.[primitive.indices];
     return subtotal + (accessor?.count ? Math.floor(accessor.count / 3) : 0);
