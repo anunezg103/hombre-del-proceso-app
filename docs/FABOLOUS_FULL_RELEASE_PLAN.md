@@ -53,6 +53,14 @@ Existe una rama separada con flujo Mailjet:
 - Portar el código de forma quirúrgica solo después de revisión y probar el flujo en D1 Preview.
 - No alterar contraseñas ni cuentas reales durante pruebas.
 
+## Estado de implementación en la rama de cierre
+- Recuperación por correo incorporada, con dependencia Mailjet pendiente de configuración.
+- Cola de notificaciones push integrada con reintentos y protección de endpoint; pruebas SQLite aprobadas.
+- Perfil de avatar humano persistente, categorías de misión fitness/conocimiento/liderazgo y contadores monotónicos integrados.
+- Tablas `avatar_profiles` y `password_reset_tokens` creadas en la D1 aislada de Preview; ambas sin registros nuevos.
+- Ocho modelos humanos generados por el pipeline; el primer control detectó 33–36k triángulos y ~5,5 MB por modelo. El pipeline final exige rig y una animación Idle ligera antes de publicar el bundle v2.
+- La UI del avatar ya está integrada en la rama, pero todavía no se ha desplegado ni validado visualmente en Android.
+
 ## Plan de cierre
 1. Congelar el estado de la rama base y comparar los despliegues de Preview.
 2. Auditar rutas, autenticación, autorización por usuario, CSRF/origen, límites de entrada y consultas D1.
