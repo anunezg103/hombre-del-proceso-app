@@ -109,3 +109,9 @@ test("Outbox reads and success writes enforce user ownership", () => {
   assert.match(worker, /LEFT JOIN push_subscriptions s ON s\.id=d\.subscription_id AND s\.user_id=d\.user_id/);
   assert.match(worker, /UPDATE push_subscriptions SET last_success_at=\? WHERE id=\? AND user_id=\?/);
 });
+
+
+test("VAPID subject is configurable for the deployed Preview identity", () => {
+  assert.match(worker, /sub:env\.VAPID_SUBJECT\|\|/);
+  assert.match(worker, /env\.VAPID_PUBLIC_KEY&&env\.VAPID_PRIVATE_PKCS8/);
+});
