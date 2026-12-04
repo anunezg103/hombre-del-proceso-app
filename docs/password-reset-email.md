@@ -25,6 +25,9 @@ La disponibilidad y límites de cualquier plan gratuito de Mailjet deben confirm
 - Respuesta genérica para no revelar si el correo está registrado.
 - Límite de solicitudes por correo e IP.
 - La contraseña nueva se valida entre 10 y 128 caracteres.
+- Los tokens expirados se depuran al solicitar una recuperación nueva.
+- La tabla usa relación con la cuenta y el flujo de eliminación también borra los tokens.
+- Los tokens no se incluyen en la exportación de datos por ser credenciales temporales.
 - El cambio invalida las sesiones activas.
 - El token se retira inmediatamente de la barra de direcciones.
 - `Referrer-Policy: no-referrer` para evitar filtración del token.
