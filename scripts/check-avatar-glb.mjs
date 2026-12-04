@@ -13,14 +13,14 @@ assert.deepEqual([...files].sort(), [...expected].sort(), "The avatar build must
 const manifest = {
   generator: "Ara 3D Gen / MakeHuman CC0 assets",
   identitySeed: 174,
-  detail: "low",
+  detail: "high",
   models: [],
 };
 
 for (const name of expected) {
   const path = join(dir, name);
   const data = readFileSync(path);
-  assert.ok(data.length > 0 && data.length <= 12 * 1024 * 1024, `${name}: GLB size must be 1–12 MB (got ${(data.length / 1024 / 1024).toFixed(2)} MB)`);
+  assert.ok(data.length > 0 && data.length <= 24 * 1024 * 1024, `${name}: GLB size must be 1–24 MB (got ${(data.length / 1024 / 1024).toFixed(2)} MB)`);
   assert.equal(data.readUInt32LE(0), 0x46546c67, `${name}: invalid GLB magic`);
   assert.equal(data.readUInt32LE(4), 2, `${name}: GLB version must be 2`);
   assert.equal(data.readUInt32LE(8), data.length, `${name}: GLB length header mismatch`);
@@ -40,7 +40,7 @@ for (const name of expected) {
     const accessor = gltf.accessors?.[primitive.indices];
     return subtotal + (accessor?.count ? Math.floor(accessor.count / 3) : 0);
   }, 0), 0);
-  assert.ok(triangles > 1000 && triangles <= 40000, `${name}: unexpected triangle count (expected 1,000–40,000) ${triangles}`);
+  assert.ok(triangles > 1000 && triangles <= 130000, `${name}: unexpected triangle count (expected 1,000–130,000) ${triangles}`);
   manifest.models.push({
     file: basename(path),
     bytes: data.length,
