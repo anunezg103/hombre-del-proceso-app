@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feat/forja-stability-avatar-2026-12-04
+      - feat/fabolous-final-preview-v1
   workflow_dispatch:
 permissions:
   contents: read
