@@ -9,7 +9,7 @@ const page = JSON.parse(pageMatch[1]);
 
 test("FABOLOUS exposes original interaction sound effects with a persistent mute control", () => {
   assert.match(page, /window\.fabolousSfx/);
-  assert.match(page, /fabolous_sfx/);
+  assert.match(page, /forja_sfx/);
   assert.match(page, /sfxToggle/);
   assert.match(page, /AudioContext/);
 });
