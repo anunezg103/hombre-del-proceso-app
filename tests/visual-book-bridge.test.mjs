@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-const match = source.match(/^const PAGE = ("(?:\\\\.|[^"\\\\])*");/s);
-assert.ok(match, "Worker must expose its embedded application page");
-const page = JSON.parse(match[1]);
+const pageStart = source.indexOf("const PAGE = ");
+const pageEnd = source.indexOf(";\\n", pageStart);
+assert.ok(pageStart >= 0 && pageEnd > pageStart, "Worker must expose its embedded application page");
+const page = JSON.parse(source.slice(pageStart + "const PAGE = ".length, pageEnd));
 
 test("FABOLOUS is the application brand and the book remains a distinct product", () => {
   assert.match(page, /<title>FABOLOUS \| Tu proceso, tu construcción<\/title>/);
