@@ -37,7 +37,7 @@ Ara 3D Gen (`olatunde85/3d-gen`) es la primera opción técnica a validar:
 - Código MIT; datos de personaje MakeHuman CC0 1.0, según sus archivos de licencia.
 - El parámetro `age` cubre aproximadamente 1–90 años; los puntos de referencia del proyecto son 11 años (0.1875), 25 años (0.5) y 90 años (1.0).
 - El motor mezcla morph targets de infancia/juventud/adultez y permite controlar musculatura por separado.
-- Exporta GLB riggeado y animado.
+- Exporta GLB riggeado con un único ciclo de reposo de 3,2 segundos (Idle), para mantener movimiento sutil sin descargar las 261 animaciones del generador.
 - El comentario del propio motor advierte que algunos morph targets de bebé no están distribuidos; no utilizar edades inferiores a 11 sin comprobar el resultado.
 - Validar el modelo a 11 años como inicio infantil, 16–17 como adolescencia y 25–30 como adultez.
 - Generar las etapas con la misma semilla y parámetros de identidad (piel, ojos, cabello y rasgos) para mantener continuidad.
