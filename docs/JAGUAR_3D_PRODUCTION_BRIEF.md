@@ -23,7 +23,7 @@ La evolución humana niño/niña → adolescente → adulto → adulto atlético
 
 1. El modelo cargado debe ser el Jaguar adulto, no el fallback CSS ni una figura con proporciones de cachorro.
 2. Deben verse cuerpo completo, patas, cabeza y cola en móvil vertical.
-3. El ciclo Idle debe reproducirse sin deformaciones visibles; el giro de cámara debe ser lento y detenerse al interactuar.
+3. El modelo permanece estático; el giro de cámara debe ser lento y detenerse al interactuar, sin alterar la anatomía.
 4. Si el GLB no carga, el poster debe conservar una referencia adulta y el resto de la app debe seguir funcionando.
 5. El crédito de cortesía a Mint puede permanecer visible; CC0 1.0 no exige atribución.
 6. La carga externa debe verificarse desde Android físico; la redirección y CORS todavía requieren validación del dispositivo.
@@ -36,7 +36,6 @@ La solución de Preview conserva el recurso en un host externo. Antes de producc
 
 - Vinish.Dev Big Cats: CC BY 4.0, riggeado y animado, pero la imagen de referencia presenta una cabeza grande, cuerpo redondeado y patas cortas, rasgos que coinciden con el aspecto que el usuario rechazó. Se descarta como modelo visible. https://vinish.dev/free-3d-models/big-cats
 - Mint Jaguar: CC0 1.0, 19.002 triángulos, 3.1 MB, estático y adulto. Seleccionado para Preview; su CDN devuelve 403 a las solicitudes server-side de auditoría, por lo que se usa carga directa del navegador. https://mint.gg/free-3d-models/jaguar
-- Vinish.Dev Big Cats: modelos de grandes felinos riggeados y animados, CC BY 4.0, aproximadamente 61k–69k triángulos y 2.4–2.8 MB. El jaguar disponible es adulto; requiere atribución y optimización para móvil. https://vinish.dev/free-3d-models/big-cats
 - 3DAssets.dev Realistic Jaguar: CC0, 23.7k triángulos, pero la vista previa muestra cabeza y cuerpo demasiado redondeados; descartado por no cumplir la dirección anatómica solicitada.
 - Animundo Jaguar: CC BY 4.0, 1.400 triángulos y cinco animaciones, pero su estilo low-poly no alcanza el estándar visual solicitado. https://animundo.app/animals/jaguar/
 - Baby Black Jaguar Cub de CGTrader/Superhive: riggeado y animado, 5.786 triángulos y 4K PBR, pero cuesta aproximadamente USD 40. No cumple el requisito de coste cero y queda descartado. https://www.cgtrader.com/3d-models/animal/mammal/baby-black-jaguar-cub
