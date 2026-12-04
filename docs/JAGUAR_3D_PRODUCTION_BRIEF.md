@@ -10,13 +10,14 @@ La evolución humana niño/niña → adolescente → adulto → adulto atlético
 
 ## Modelo seleccionado para Preview
 
-- Fuente: Vinish.Dev Big Cats, modelo Jaguar adulto.
-- Licencia: CC BY 4.0; el crédito visible en la app identifica a vinish.dev y enlaza la colección.
-- Colección: modelos riggeados y animados; aproximadamente 61k–69k triángulos y 2.4–2.8 MB por modelo.
-- Integración: `/assets/jaguar.glb` responde con redirección del navegador al GLB público en `vinish-models.pages.dev`. La carga directa del servidor devolvió 403 durante la auditoría; se evita depender de ese fetch server-side.
-- La página permite CORS al host del modelo y utiliza `crossorigin="anonymous"`; el poster del mismo origen de recursos muestra el jaguar adulto mientras carga.
-- Reproducción: ciclo `Idle` y giro lento de cámara, 2 grados por segundo. El usuario puede interactuar con el modelo.
-- Encuadre inicial: cámara de tres cuartos, personaje completo, luz y sombra moderadas. Los ajustes por etapa no alteran la anatomía.
+- Fuente: Mint, Jaguar 3D Model.
+- Licencia: CC0 1.0 Universal; permite uso comercial, modificación y redistribución sin atribución obligatoria. La app mantiene un crédito de cortesía.
+- Geometría verificada en la ficha: 19.002 triángulos, una malla, un material y tres texturas embebidas; 3,1 MB.
+- Dimensiones del archivo: 0,62 × 1,23 × 1,9 m (X × Y × Z, Y arriba). La escala de escena se ajustará uniformemente.
+- Anatomía descrita por la ficha: jaguar adulto sobre cuatro patas, cabeza ancha, pelaje dorado con rosetas, hocico y pecho claros, constitución compacta y musculosa.
+- El GLB es estático, sin rig ni clips. La escena usa giro lento de cámara (2°/s) y controles táctiles; no se simula una caminata falsa ni se rota rígidamente el cuerpo.
+- Integración: `/assets/jaguar.glb` redirige el navegador al GLB público de Mint. El modelo se carga con CORS anónimo; el poster se obtiene de la ficha del modelo.
+- La descarga server-side devolvió 403 durante la auditoría. Por eso el Preview usa carga directa en navegador, no un proxy que copie el archivo. Esta ruta y CORS deben validarse en Android físico.
 
 ## Criterios de aceptación del Jaguar en Preview
 
@@ -24,7 +25,7 @@ La evolución humana niño/niña → adolescente → adulto → adulto atlético
 2. Deben verse cuerpo completo, patas, cabeza y cola en móvil vertical.
 3. El ciclo Idle debe reproducirse sin deformaciones visibles; el giro de cámara debe ser lento y detenerse al interactuar.
 4. Si el GLB no carga, el poster debe conservar una referencia adulta y el resto de la app debe seguir funcionando.
-5. La atribución CC BY 4.0 debe permanecer visible.
+5. El crédito de cortesía a Mint puede permanecer visible; CC0 1.0 no exige atribución.
 6. La carga externa debe verificarse desde Android físico; la redirección y CORS todavía requieren validación del dispositivo.
 
 ## Restricción de producción
@@ -33,7 +34,8 @@ La solución de Preview conserva el recurso en un host externo. Antes de producc
 
 ## Auditoría de recursos revisados (2 de diciembre de 2026)
 
-- Mint Jaguar: CC0 1.0, 19.002 triángulos, 3.1 MB, estático y adulto. Se descartó para esta integración porque el CDN devolvió 403 a las solicitudes de auditoría y no se pudo alojar localmente. https://mint.gg/free-3d-models/jaguar
+- Vinish.Dev Big Cats: CC BY 4.0, riggeado y animado, pero la imagen de referencia presenta una cabeza grande, cuerpo redondeado y patas cortas, rasgos que coinciden con el aspecto que el usuario rechazó. Se descarta como modelo visible. https://vinish.dev/free-3d-models/big-cats
+- Mint Jaguar: CC0 1.0, 19.002 triángulos, 3.1 MB, estático y adulto. Seleccionado para Preview; su CDN devuelve 403 a las solicitudes server-side de auditoría, por lo que se usa carga directa del navegador. https://mint.gg/free-3d-models/jaguar
 - Vinish.Dev Big Cats: modelos de grandes felinos riggeados y animados, CC BY 4.0, aproximadamente 61k–69k triángulos y 2.4–2.8 MB. El jaguar disponible es adulto; requiere atribución y optimización para móvil. https://vinish.dev/free-3d-models/big-cats
 - 3DAssets.dev Realistic Jaguar: CC0, 23.7k triángulos, pero la vista previa muestra cabeza y cuerpo demasiado redondeados; descartado por no cumplir la dirección anatómica solicitada.
 - Animundo Jaguar: CC BY 4.0, 1.400 triángulos y cinco animaciones, pero su estilo low-poly no alcanza el estándar visual solicitado. https://animundo.app/animals/jaguar/
@@ -41,4 +43,4 @@ La solución de Preview conserva el recurso en un host externo. Antes de producc
 
 ## Decisión
 
-El Preview utiliza el Jaguar adulto riggeado de Vinish.Dev. La validación visual final queda a cargo de la prueba en Android del usuario; no se afirma que el encuadre o la carga externa estén ya validados en ese dispositivo. Producción permanece intacta.
+El Preview utiliza el Jaguar adulto estático de Mint (CC0 1.0), con cámara de giro lento. La principal limitación es que no incluye animación corporal. La validación visual final y CORS quedan a cargo de la prueba en Android del usuario; no se afirma que la carga externa esté ya validada en ese dispositivo. Producción permanece intacta.
