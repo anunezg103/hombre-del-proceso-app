@@ -54,6 +54,6 @@ test("the asset generator requests high-detail avatars and validates mobile-safe
   assert.match(validator, /detail: "high"/);
   assert.match(validator, /130000/);
   assert.match(page, /d\.modelKey\+"\.glb\?v=highdetail-20261204"/);
-  assert.match(source, /fabolous-avatar-models-v3\/"+assetName\+"\?v=highdetail-20261204/);
+  assert.ok(source.includes('fabolous-avatar-models-v3/"+assetName+"?v=highdetail-20261204'));
   assert.match(validator, /24 \* 1024 \* 1024/);
 });
