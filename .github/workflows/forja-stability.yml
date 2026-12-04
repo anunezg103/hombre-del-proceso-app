@@ -5,6 +5,9 @@ on:
       - feat/forja-stability-avatar-2026-12-04
       - feat/fabolous-final-preview-v1
       - fix/forja-safe-dom-guards-2026-12-04
+  pull_request:
+    branches:
+      - feat/fabolous-final-preview-v1
   workflow_dispatch:
 permissions:
   contents: read
