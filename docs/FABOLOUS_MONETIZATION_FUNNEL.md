@@ -41,6 +41,8 @@ Los enlaces de campaña usan UTM `utm_source=fabolous&utm_medium=app&utm_campaig
 - El libro debe tener una página editorial completa; FABOLOUS debe conservar utilidad aunque el usuario nunca compre.
 
 ## Estado de implementación
-- El dashboard ya presenta el libro y enlaza a la web WordPress conocida con UTM de origen FABOLOUS.
+- El dashboard presenta dos rutas diferenciadas: conocer el libro en WordPress y consultar la preventa en el sitio Wix publicado. Ambos enlaces incluyen UTM de origen FABOLOUS.
+- WordPress confirmó que la página de inicio, la página El libro y Contacto y novedades están publicadas; la página de contacto contiene un formulario Google Forms activo como lista de espera.
+- Wix confirmó que el sitio HOMBRE DEL PROCESO está publicado en el dominio wix-site-host.com y tiene Wix Forms y Wix Payments instalados; el estado real de checkout y la disponibilidad de productos aún no se han probado.
 - Aún no se presenta compra directa, precio ni preventa desde la app porque el checkout y la URL comercial final no han sido confirmados.
 - Próximo hito de conversión: confirmar la URL pública exacta de compra/lista de lanzamiento y verificar el checkout de ambos formatos antes de conectar un botón de venta.
