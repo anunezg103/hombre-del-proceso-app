@@ -10,8 +10,8 @@ let quoteEnd = quoteStart + 1, escaped = false;
 for (; quoteEnd < source.length; quoteEnd++) {
   const ch = source[quoteEnd];
   if (escaped) escaped = false;
-  else if (ch === "\\\\") escaped = true;
-  else if (ch === "\\\"") break;
+  else if (ch === "\\") escaped = true;
+  else if (ch === '"') break;
 }
 const page = JSON.parse(source.slice(quoteStart, quoteEnd + 1));
 
