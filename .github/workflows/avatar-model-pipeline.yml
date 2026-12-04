@@ -97,7 +97,7 @@ jobs:
                 shoes: "sneakers",
                 hat: "none",
                 outfitTint: "#ffffff",
-                detail: "low",
+                detail: "high",
                 rig: "game",
                 faceBones: true,
                 restPose: "A",
@@ -116,7 +116,7 @@ jobs:
           }
           NODE
           for params in params/*.json; do
-            npx tsx scripts/export-cli.ts --params "$params" --out out --formats glb --detail low
+            npx tsx scripts/export-cli.ts --params "$params" --out out --formats glb --detail high
           done
       - name: Validate GLB structure, rigging, size and geometry
         run: node scripts/check-avatar-glb.mjs ara/out
