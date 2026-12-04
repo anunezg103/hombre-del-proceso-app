@@ -36,7 +36,7 @@ test("avatar scene uses cinematic lighting, depth, responsive sizing and accessi
   assert.match(page, /height:clamp\(350px,48vw,460px\)/);
   assert.match(page, /\.personal-avatar-scene:after/);
   assert.match(page, /prefers-reduced-motion:reduce/);
-  assert.match(page, /model\.addEventListener\('error'/);
+  assert.match(page, /model\.addEventListener\("error"/);
 });
 
 test("the asset generator requests high-detail avatars and validates mobile-safe limits", async () => {
