@@ -106,3 +106,15 @@ Existe una rama separada con flujo Mailjet:
 - Pausar conserva el tiempo restante calculado; completar y reiniciar limpian el plazo activo.
 - Se añadió una prueba de regresión estática para impedir que vuelva el decremento dependiente del intervalo.
 - Pendiente: validación manual en Android con pantalla apagada, cambio de app, pausa/reanudación y sesión completada.
+
+
+## Evolución visual y puente editorial (2026-12-04)
+- La marca de producto se presenta como FABOLOUS; HOMBRE DEL PROCESO se mantiene como libro fuente y producto editorial independiente.
+- La pantalla principal incorpora un bloque editorial discreto que explica la relación entre el libro y la app y dirige al sitio WordPress conocido: https://hombredelproceso.wordpress.com/.
+- No se presenta un botón de compra ni se afirma que exista checkout activo: el enlace conduce a conocer el libro y sus novedades. La preventa/compra directa requiere validar la página comercial y el checkout real.
+- La escena del avatar se rediseña con iluminación radial, profundidad, suelo técnico, sombra, encuadre responsive y tratamiento visual consistente con la identidad grafito/dorado.
+- El selector de representación, progreso y jerarquía del avatar reciben un tratamiento visual más premium; se mantiene el fallback de error del modelo y el progreso guardado.
+- Se eleva la generación de modelos Ara 3D Gen de detalle bajo a alto. La pipeline valida GLB de hasta 24 MB y 130.000 triángulos como límites de aceptación, no como valores garantizados. El bundle solo se publicará si los ocho modelos cumplen rig, Idle, geometría y tamaño.
+- La calidad visual final no se considera aprobada hasta revisar render real de las ocho variantes y medir descarga/tiempo de carga en Android de gama media.
+- La página de inicio y el manifiesto PWA ahora identifican FABOLOUS como app; HOMBRE DEL PROCESO conserva su identidad editorial.
+- Próximo paso comercial: confirmar una sola página oficial de conversión para lista de lanzamiento y venta de formatos físico/eBook, con precios, disponibilidad y checkout. No duplicar formularios ni inventar enlaces de pago.
