@@ -17,6 +17,7 @@ test("reset tokens are cryptographically random and only their hashes are stored
 
 test("reset tokens expire after 15 minutes and are single-use", () => {
   assert.match(routes, /15\*60\*1000/);
+  assert.match(routes, /DELETE FROM password_reset_tokens WHERE expires_at<=\?/);
   assert.match(routes, /t\.expires_at>\?/);
   assert.match(routes, /DELETE FROM password_reset_tokens WHERE token_hash=\?/);
 });
@@ -54,6 +55,13 @@ test("reset token is removed from the URL and referrers are suppressed", () => {
   assert.match(worker, /history\.replaceState\(\{\},\\"\\",location\.pathname\)/);
   assert.ok(worker.includes('"referrer-policy":"no-referrer"'));
   assert.ok(worker.includes('name=\\\"referrer\\\" content=\\\"no-referrer\\\"'));
+});
+
+test("account deletion removes reset tokens and exports do not expose them", () => {
+  const deleteStart = worker.indexOf('if(p==="/api/account"&&m==="DELETE")');
+  const exportStart = worker.indexOf('if(p==="/api/export"&&m==="GET")');
+  assert.ok(worker.slice(deleteStart, exportStart).includes('"password_reset_tokens"'));
+  assert.ok(!worker.slice(exportStart, worker.indexOf('if(p==="/api/me"')).includes('"password_reset_tokens"'));
 });
 
 test("reset route is protected by same-origin checks and request-size limits", () => {
