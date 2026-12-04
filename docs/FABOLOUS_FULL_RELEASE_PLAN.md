@@ -45,7 +45,7 @@ Ara 3D Gen (`olatunde85/3d-gen`) es la primera opción técnica a validar:
 - El comentario del propio motor advierte que algunos morph targets de bebé no están distribuidos; no utilizar edades inferiores a 11 sin comprobar el resultado.
 - Validar el modelo a 11 años como inicio infantil, 16–17 como adolescencia y 25–30 como adultez.
 - Generar las etapas con la misma semilla y parámetros de identidad (piel, ojos, cabello y rasgos) para mantener continuidad.
-- La generación v2 produjo 8 GLB (masculino/femenino × niñez/adolescencia/adultez/adultez atlética), de 5,6 MB aprox. y 33–36k triángulos por modelo.
+- La generación high-detail v3 produjo 8 GLB (masculino/femenino × niñez/adolescencia/adultez/adultez atlética), con tamaños publicados de aproximadamente 10,54–10,56 MB por modelo. La pipeline verificó estructura GLB 2.0, rig, ciclo Idle, geometría y límite de hasta 130.000 triángulos; el manifiesto contiene los valores exactos por modelo.
 - Cada GLB conserva rig, 20 morph targets y un ciclo Idle ligero de 3,2 segundos; se evita cargar las 261 animaciones del generador.
 - La etapa atlética v3 aumenta la musculatura y utiliza ropa deportiva sin desnudar al personaje; se conserva vestuario casual en niñez, adolescencia y adultez.
 - La carga es por etapa actual: el dispositivo descarga un solo GLB, no los ocho.
@@ -118,3 +118,11 @@ Existe una rama separada con flujo Mailjet:
 - La calidad visual final no se considera aprobada hasta revisar render real de las ocho variantes y medir descarga/tiempo de carga en Android de gama media.
 - La página de inicio y el manifiesto PWA ahora identifican FABOLOUS como app; HOMBRE DEL PROCESO conserva su identidad editorial.
 - Próximo paso comercial: confirmar una sola página oficial de conversión para lista de lanzamiento y venta de formatos físico/eBook, con precios, disponibilidad y checkout. No duplicar formularios ni inventar enlaces de pago.
+
+
+## Resultado de la generación high-detail v3 (2026-12-04)
+- Workflow de assets #8 completado con éxito; se publicaron los ocho modelos high-detail en el prerelease `fabolous-avatar-models-v3`.
+- Tamaño por modelo: aproximadamente 10,54–10,56 MB; se descarga solo el GLB correspondiente a la etapa y representación elegidas.
+- La pipeline validó los ocho archivos y publicó `avatar-manifest.json` y `LICENSE.txt`.
+- GitHub Actions de regresión #120 aprobó 56/56 pruebas en HEAD `0a5600ec936ad6fef245518c8c71b0334e40fcb3`.
+- La validación del bundle confirma estructura/rig/animación/tamaño/geometría; no sustituye la revisión visual en navegador Android ni la medición real de GPU y tiempo de carga.
