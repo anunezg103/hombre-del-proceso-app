@@ -24,7 +24,9 @@ No asumir que los tres entornos comparten datos o despliegues.
 ## Avatar humano — arquitectura aprobada
 Separar:
 - `lifeStage`: etapa narrativa (niñez, adolescencia, adultez, adultez atlética).
-- `developmentProfile`: capacidades elegidas (fuerza/condición, conocimiento, disciplina, bienestar, liderazgo, relaciones).
+- `developmentProfile`: capacidades elegidas (condición física, conocimiento, disciplina, bienestar, liderazgo, relaciones).
+- El recorrido del avatar comienza al elegir niño o niña; el perfil guarda una línea base para que misiones anteriores no salten la etapa infantil.
+- Umbrales desde esa elección: 0–2 misiones = niñez; 3–8 = adolescencia; 9–17 = adultez; 18 o más y 8 misiones de condición física = adultez atlética.
 Reglas:
 - El progreso intelectual o social no modifica la musculatura.
 - La etapa atlética es opcional y depende de metas físicas sostenidas.
@@ -41,8 +43,10 @@ Ara 3D Gen (`olatunde85/3d-gen`) es la primera opción técnica a validar:
 - El comentario del propio motor advierte que algunos morph targets de bebé no están distribuidos; no utilizar edades inferiores a 11 sin comprobar el resultado.
 - Validar el modelo a 11 años como inicio infantil, 16–17 como adolescencia y 25–30 como adultez.
 - Generar las etapas con la misma semilla y parámetros de identidad (piel, ojos, cabello y rasgos) para mantener continuidad.
-- Preferir detalle bajo para móvil (aprox. 5–10k triángulos) y medir tamaño real de GLB.
-- Verificar si el exportador preserva morph targets; si no, usar GLB por etapa y transición visual controlada.
+- La generación v2 produjo 8 GLB (masculino/femenino × niñez/adolescencia/adultez/adultez atlética), de 5,6 MB aprox. y 33–36k triángulos por modelo.
+- Cada GLB conserva rig, 20 morph targets y un ciclo Idle ligero de 3,2 segundos; se evita cargar las 261 animaciones del generador.
+- La etapa atlética v3 aumenta la musculatura y utiliza ropa deportiva sin desnudar al personaje; se conserva vestuario casual en niñez, adolescencia y adultez.
+- La carga es por etapa actual: el dispositivo descarga un solo GLB, no los ocho.
 
 ## Recuperación de contraseña
 Existe una rama separada con flujo Mailjet:
@@ -57,8 +61,8 @@ Existe una rama separada con flujo Mailjet:
 - Recuperación por correo incorporada, con dependencia Mailjet pendiente de configuración.
 - Cola de notificaciones push integrada con reintentos y protección de endpoint; pruebas SQLite aprobadas.
 - Perfil de avatar humano persistente, categorías de misión fitness/conocimiento/liderazgo y contadores monotónicos integrados.
-- Tablas `avatar_profiles` y `password_reset_tokens` creadas en la D1 aislada de Preview; ambas sin registros nuevos.
-- Ocho modelos humanos generados por el pipeline; el primer control detectó 33–36k triángulos y ~5,5 MB por modelo. El pipeline final exige rig y una animación Idle ligera antes de publicar el bundle v2.
+- Tablas `avatar_profiles` y `password_reset_tokens` creadas en la D1 aislada de Preview; ambas sin registros nuevos. `avatar_profiles` ya incluye los siete contadores de línea base.
+- Ocho modelos humanos generados; el bundle v2 verificó rig, 20 morph targets y un ciclo Idle de 3,2 segundos. El bundle v3 está en generación para reforzar visualmente la etapa atlética; el Worker ya apunta a ese tag.
 - La UI del avatar ya está integrada en la rama, pero todavía no se ha desplegado ni validado visualmente en Android.
 
 ## Plan de cierre
@@ -66,7 +70,7 @@ Existe una rama separada con flujo Mailjet:
 2. Auditar rutas, autenticación, autorización por usuario, CSRF/origen, límites de entrada y consultas D1.
 3. Integrar y ejecutar pruebas automatizadas de módulos principales y seguridad.
 4. Portar recuperación por correo con manejo explícito de proveedor no configurado.
-5. Producir y revisar cuatro modelos humanos con continuidad de identidad; no sustituir el prototipo CSS hasta validar los GLB.
+5. Producir y revisar ocho modelos humanos con continuidad de identidad; confirmar la diferencia visual de la etapa atlética.
 6. Integrar perfil y progresión del avatar con feature flag y migración D1 aditiva.
 7. Optimizar carga móvil, accesibilidad, fallback sin WebGL y movimiento reducido.
 8. Desplegar solo a Preview, ejecutar smoke tests y regresión.
