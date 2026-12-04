@@ -51,5 +51,8 @@ test("Adult jaguar model uses the static CC0 asset through browser CORS", () => 
   assert.ok(source.includes('auto-rotate rotation-per-second=\\"2deg\\"'));
   assert.ok(source.includes('CC0 1.0'));
   assert.doesNotMatch(source, /vinish-models\.pages\.dev\/big-cats\/jaguar\.glb/);
-  assert.doesNotMatch(source, /animation-name=\\"Idle\\"/);
+  const jaguarStart = source.indexOf("guardian-art guardian-3d");
+  const jaguarEnd = source.indexOf("</model-viewer>", jaguarStart);
+  assert.ok(jaguarStart >= 0 && jaguarEnd > jaguarStart);
+  assert.ok(!source.slice(jaguarStart, jaguarEnd).includes("animation-name"));
 });
