@@ -14,7 +14,7 @@ Auditoría de solo lectura sobre GitHub y Cloudflare. No se modificaron `main`, 
 - Head: `feat/fabolous-full-release-v1` en `9672cfea4c4b08a7784228ab9f4f09869bd92462`.
 - Base: `feat/jaguar-level-up-ritual-v174` en `63c201158015653509cfb57c8699004a3151f007`.
 - PR #13 registra 106 commits, 22 archivos, 1.431 adiciones y 87 eliminaciones.
-- El cuerpo del PR documenta pruebas 57/57 en el HEAD indicado. Esta auditoría no volvió a ejecutar GitHub Actions.
+- GitHub Actions run #131 del HEAD indicado está completado con resultado `success`; los pasos de sintaxis y suite de regresión aparecen aprobados. El PR documenta 57/57 pruebas. No se inició una nueva ejecución.
 - La configuración de protección de `main` no se ha cambiado ni certificado en esta intervención.
 
 ## Workers y bindings observados
@@ -37,6 +37,7 @@ Acción requerida: decidir qué Worker conserva la D1 actual; crear una D1 nueva
 - `hdp-mvp-preview` tiene Cron cada cinco minutos y solo el secreto `VAPID_PUBLIC_KEY`; no se observó la clave privada.
 - El Preview integral tiene `VAPID_SUBJECT` como texto plano, que no sustituye las claves criptográficas.
 - No se leyeron ni expusieron valores secretos.
+- El handler `scheduled()` del HEAD `9672cfea` materializa recordatorios y procesa `push_deliveries`, pero también conserva llamadas directas a `dispatchPush` para alertas y seguimientos. Conviene unificar estas rutas bajo la outbox para aplicar idempotencia y reintentos de manera uniforme.
 
 Acción requerida: generar o aportar un par VAPID válido, configurar claves únicamente como secretos, configurar Cron solo después de confirmar el handler programado y probar entrega real en suscripciones de prueba. Verificar que el handler sea idempotente y que los trabajos fallidos no generen duplicados.
 
