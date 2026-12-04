@@ -16,34 +16,45 @@ for (; end < source.length; end++) {
 }
 const page = JSON.parse(source.slice(start, end + 1));
 
-test("HTML document keeps all style blocks inside the document head", () => {
+test("HTML document keeps styles inside the document head", () => {
   assert.match(page, /<head>[\s\S]*<style>[\s\S]*<\/style><\/head>/);
   assert.doesNotMatch(page, /<\/html>\s*<style>/);
 });
 
-test("Five mobile destinations fit the bottom navigation", () => {
-  assert.ok(page.includes('id="bottom"'));
-  assert.ok(page.includes("grid-template-columns:repeat(5,minmax(0,1fr))!important"));
+test("FORJA mobile navigation has four equal-width destinations", () => {
+  const navStart = page.indexOf('<nav class="bottom hidden" id="bottom"');
+  assert.ok(navStart >= 0);
+  const navEnd = page.indexOf("</nav>", navStart);
+  const nav = page.slice(navStart, navEnd + 6);
+  const destinations = [...nav.matchAll(/data-view="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(destinations, ["today", "habits", "goals", "journal"]);
+  assert.ok(page.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(page.includes("overflow-wrap:anywhere"));
   assert.ok(page.includes("min-height:54px"));
 });
 
-test("Secondary tools remain reachable from More", () => {
-  assert.ok(page.includes('id="view-more"'));
+test("Secondary tools remain available through in-app shortcuts", () => {
   for (const destination of ["recovery", "routines", "challenges", "reminders"]) {
     assert.ok(page.includes('data-goto="' + destination + '"'), "Missing " + destination);
+    assert.ok(page.includes('id="view-' + destination + '"'), "Missing view " + destination);
   }
 });
 
-test("Personal avatar uses a constrained set of gender and life-stage models", () => {
-  assert.ok(source.includes('/^\\/assets\\/avatar\\/(male|female)_(child|teen|adult|athletic)\\.glb$/'));
-  assert.ok(source.includes('saved.presentation+"_"+lifeStage'));
-  assert.ok(source.includes('lifeStage=total<3?"child":total<9?"teen":total<30?"adult":fitness>=8?"athletic":"adult"'));
-  assert.ok(source.includes('El modelo de avatar no está disponible.'));
+test("Avatar assets are cached sequentially for the selected presentation only", () => {
+  assert.ok(source.includes("forja_avatar_assets"));
+  assert.match(page, /function warmForjaAvatarAssets\(presentation\)/);
+  assert.match(page, /warmForjaAvatarAssets\(d\.presentation\)/);
+  assert.match(page, /const keys=\["child","teen","adult","athletic"\]\.map\(stage=>presentation\+"_"\+stage\)/);
+  assert.match(page, /loadNext\(attempt=0\)/);
+  assert.doesNotMatch(page, /warmForjaAvatarAssets\(\);/);
+  assert.ok(page.includes('/assets/forja-avatar/'));
 });
 
-test("Book bridge exposes discovery and preorder actions with campaign tracking", () => {
+test("The book bridge separates FORJA from HOMBRE DEL PROCESO", () => {
+  assert.ok(page.includes("book-subtitle"));
+  assert.ok(page.includes("book-bridge-actions"));
   assert.ok(page.includes('data-book-cta="discover"'));
   assert.ok(page.includes('data-book-cta="preorder"'));
-  assert.ok(page.includes("utm_source=fabolous"));
+  assert.ok(page.includes("utm_source=forja"));
+  assert.ok(page.includes("HOMBRE DEL PROCESO"));
 });
