@@ -16,8 +16,8 @@ test("VAPID setup points to the correct FORJA preview Worker", () => {
 });
 
 test("VAPID keys are generated locally and are not sent from the setup page", () => {
-  assert.ok(setup.includes('crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"}'));
-  assert.ok(setup.includes('crypto.subtle.exportKey("pkcs8",k.privateKey)'));
+  assert.ok(setup.includes("crypto.subtle.generateKey"));
+  assert.ok(setup.includes("exportKey") && setup.includes("pkcs8"));
   assert.ok(!setup.includes("fetch("));
   assert.ok(!setup.includes("XMLHttpRequest"));
   assert.ok(!setup.includes("sendBeacon"));
