@@ -31,7 +31,7 @@ async function sendWebPush(sub,payload,env){
  const pub=unb64(env.VAPID_PUBLIC_KEY),priv=unb64(env.VAPID_PRIVATE_PKCS8);
  const endpoint=new URL(sub.endpoint),aud=endpoint.origin,now=Math.floor(Date.now()/1000);
  const enc=x=>b64(te.encode(x));
- const header=enc(JSON.stringify({typ:"JWT",alg:"ES256"})),claims=enc(JSON.stringify({aud,exp:now+43200,sub:"mailto:notifications@hombredelproceso.app"}));
+ const header=enc(JSON.stringify({typ:"JWT",alg:"ES256"})),claims=enc(JSON.stringify({aud,exp:now+43200,sub:env.VAPID_SUBJECT||"https://github.com/anunezg103/hombre-del-proceso-app"}));
  const signingKey=await crypto.subtle.importKey("pkcs8",priv,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},signingKey,te.encode(header+"."+claims));
  const jwt=header+"."+claims+"."+b64(sig);
