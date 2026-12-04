@@ -61,8 +61,8 @@ test("The book bridge separates FORJA from HOMBRE DEL PROCESO", () => {
 
 
 test("Feedback helper tolerates optional or missing DOM targets", () => {
-  assert.match(source, /function msg\\(id,s\\)\\{const el=\\$\\(id\\);if\\(!el\\)\\{console\\.warn/);
-  assert.match(source, /el\\.textContent=String\\(s\\?\\?""\\)/);
+  assert.ok(source.includes("function msg(id,s){const el=$(id);if(!el){console.warn"));
+  assert.ok(source.includes("el.textContent=String(s??\"\")"));
 });
 
 test("Reminder renderer validates containers and normalizes API collections", () => {
@@ -70,8 +70,8 @@ test("Reminder renderer validates containers and normalizes API collections", ()
   const end = source.indexOf("\nfunction go(", start);
   assert.ok(start >= 0 && end > start, "Reminder renderer must exist");
   const renderer = source.slice(start, end);
-  assert.match(renderer, /if\\(!box\\|\\|!inbox\\)\\{console\\.warn/);
-  assert.match(renderer, /Array\\.isArray\\(r\\?\\.reminders\\)/);
-  assert.match(renderer, /Array\\.isArray\\(n\\?\\.notifications\\)/);
+  assert.ok(renderer.includes('if(!box||!inbox){console.warn'));
+  assert.ok(renderer.includes("Array.isArray(r?.reminders)"));
+  assert.ok(renderer.includes("Array.isArray(n?.notifications)"));
   assert.ok(renderer.includes("for(const x of notifications)"));
 });
