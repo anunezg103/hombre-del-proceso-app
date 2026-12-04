@@ -16,8 +16,9 @@ Workers observados:
 No asumir que los tres entornos comparten datos o despliegues.
 
 ## Jaguar
-- Mantenerlo como sistema independiente de acompañamiento.
-- No reemplazarlo con el avatar humano.
+- Mantener su lógica como módulo legado independiente, sin protagonismo en la experiencia principal.
+- Ocultarlo de la pantalla principal mientras el avatar humano sea el centro de la experiencia.
+- No permitir que sus hitos alteren la progresión, la anatomía ni las celebraciones del avatar humano.
 - Verificar su progresión y ritual con pruebas de regresión antes de consolidar.
 - No afirmar validación visual del modelo en Android hasta comprobarlo en el dispositivo.
 
@@ -26,7 +27,8 @@ Separar:
 - `lifeStage`: etapa narrativa (niñez, adolescencia, adultez, adultez atlética).
 - `developmentProfile`: capacidades elegidas (condición física, conocimiento, disciplina, bienestar, liderazgo, relaciones).
 - El recorrido del avatar comienza al elegir niño o niña; el perfil guarda una línea base para que misiones anteriores no salten la etapa infantil.
-- Umbrales desde esa elección: 0–2 misiones = niñez; 3–8 = adolescencia; 9–17 = adultez; 18 o más y 8 misiones de condición física = adultez atlética.
+- Umbrales desde esa elección: 0–2 misiones = niñez; 3–8 = adolescencia; 9–29 = adultez; 30 o más y al menos 8 misiones de condición física = adultez atlética.
+- El hito de 18 misiones representa consolidación del adulto; 30 misiones abre la evaluación de especialización atlética.
 Reglas:
 - El progreso intelectual o social no modifica la musculatura.
 - La etapa atlética es opcional y depende de metas físicas sostenidas.
@@ -63,7 +65,7 @@ Existe una rama separada con flujo Mailjet:
 - Perfil de avatar humano persistente, categorías de misión fitness/conocimiento/liderazgo y contadores monotónicos integrados.
 - Tablas `avatar_profiles` y `password_reset_tokens` creadas en la D1 aislada de Preview; ambas sin registros nuevos. `avatar_profiles` ya incluye los siete contadores de línea base.
 - Ocho modelos humanos publicados en el prerelease `fabolous-avatar-models-v3`; cada GLB tiene rig, 20 morph targets y un ciclo Idle de 3,2 segundos. El modelo atlético usa una silueta y vestuario diferenciados. El Worker sirve los GLB desde ese bundle con caché de un año.
-- El Jaguar adulto visible usa el modelo estático Mint CC0 1.0, 19.002 triángulos y 3,1 MB. La carga se hace en navegador mediante redirección al CDN; CORS y encuadre deben validarse en Android.
+- El modelo del Jaguar queda fuera de la experiencia principal y se conserva solo como módulo legado oculto; el avatar humano es el único protagonista visual. La carga del modelo humano se realiza por etapa.
 - El Preview completo ya está desplegado en `https://fabolous-full-preview.hdp-experience.workers.dev/`; incluye UI humana, ocho modelos GLB v3 y el Jaguar adulto CC0. No se ha validado visualmente en Android físico.
 
 ## Plan de cierre
@@ -82,9 +84,17 @@ Existe una rama separada con flujo Mailjet:
 - Aislamiento entre usuarios confirmado en las rutas protegidas.
 - Hábitos, misión, rutinas, progreso, XP, recompensas y exportación consistentes tras recarga.
 - No duplicar XP por reintentos o llamadas repetidas.
-- Jaguar y avatar humano mantienen progresiones independientes.
+- La experiencia principal muestra al avatar humano como protagonista; el módulo Jaguar no compite visualmente ni altera sus hitos.
 - La identidad humana es reconocible entre etapas; metas no físicas no alteran el cuerpo.
 - Fallback usable si el GLB/WebGL falla o el dispositivo tiene recursos limitados.
 - UI usable en Android móvil, sin desbordamientos ni controles inaccesibles.
 - Ninguna escritura sobre producción ni modificación destructiva de datos.
 - Cada afirmación de validación respaldada por prueba ejecutada; las pruebas manuales pendientes se identifican expresamente.
+
+
+## Actualización human-first y audio (2026-12-04)
+- La pantalla principal oculta el módulo Jaguar para dar prioridad visual al avatar humano; las rutas y datos heredados se conservan sin intervenir en la evolución humana.
+- La adultez se consolida entre 9 y 29 misiones. La etapa atlética exige 30 misiones totales y al menos 8 misiones de condición física.
+- Efectos originales Web Audio para clic, misión completada y evolución de etapa; el usuario puede silenciarlos y la preferencia queda guardada localmente.
+- Los sonidos de misión/evolución se ejecutan después de que el servidor confirma la finalización y se compara el estado del avatar.
+- Pendiente: validación automatizada en el HEAD actual, reproducción real en Android, accesibilidad de controles, rendimiento y validación visual de cada GLB.
