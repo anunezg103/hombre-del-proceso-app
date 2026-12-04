@@ -65,10 +65,10 @@ jobs:
                 seed: 174,
                 gender: female ? 0 : 1,
                 age,
-                muscle: female && stage === "athletic" ? 0.68 : muscle,
-                weight: 0.5,
+                muscle: stage === "athletic" ? (female ? 0.75 : 0.92) : muscle,
+                weight: stage === "athletic" ? 0.42 : 0.5,
                 height: 0.5,
-                proportions: 0.65,
+                proportions: stage === "athletic" ? 0.8 : 0.65,
                 african: 0.4,
                 asian: 0.25,
                 caucasian: 0.35,
@@ -84,13 +84,14 @@ jobs:
                 tattoos: [],
                 earrings: "none",
                 outfit: "none",
-                top: "racer_casual_shirt",
+                top: stage === "athletic" ? "tank_top" : "racer_casual_shirt",
                 jacket: "none",
                 bottom: "cargo_pants",
                 underwear: true,
                 accessories: [],
                 garmentStyles: {
                   racer_casual_shirt: { pattern: "solid", color: "#33485c", color2: "#c8bca9" },
+                  tank_top: { pattern: "solid", color: "#33485c", color2: "#c8bca9" },
                   cargo_pants: { pattern: "solid", color: "#30343a", color2: "#30343a" }
                 },
                 shoes: "sneakers",
@@ -142,8 +143,8 @@ jobs:
       - name: Publish validated avatar models as a prerelease asset bundle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: fabolous-avatar-models-v2
-          name: FABOLOUS Avatar Models v2
+          tag_name: fabolous-avatar-models-v3
+          name: FABOLOUS Avatar Models v3
           target_commitish: feat/fabolous-full-release-v1
           prerelease: true
           draft: false
