@@ -45,7 +45,7 @@ test("Avatar assets are cached sequentially for the selected presentation only",
   assert.match(page, /function warmForjaAvatarAssets\(presentation\)/);
   assert.match(page, /warmForjaAvatarAssets\(d\.presentation\)/);
   assert.match(page, /const keys=\["child","teen","adult","athletic"\]\.map\(stage=>presentation\+"_"\+stage\)/);
-  assert.match(page, /loadNext\(attempt=0\)/);
+  assert.match(page, /const loadNext=\(attempt=0\)=>/);
   assert.doesNotMatch(page, /warmForjaAvatarAssets\(\);/);
   assert.ok(page.includes('/assets/forja-avatar/'));
 });
