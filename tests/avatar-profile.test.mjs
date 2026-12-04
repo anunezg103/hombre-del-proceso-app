@@ -80,4 +80,8 @@ test("fitness, knowledge and leadership mission options are present", () => {
   assert.match(page, /prefers-reduced-motion:reduce/);
   assert.match(page, /async function renderPersonalAvatar\(\)/);
   assert.match(page, /await renderPersonalAvatar\(\)/);
+  assert.match(page, /autoplay animation-name="Idle"/);
+  assert.match(worker, /fabolous-avatar-models-v2/);
+  assert.match(worker, /const avatarAssetMatch=p\.match/);
+  assert.match(worker, /cacheTtl:31536000/);
 });
