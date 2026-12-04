@@ -26,7 +26,7 @@ test("profile stores only a selected presentation and monotonic development coun
 });
 
 test("life-stage evolution is independent from fitness specialization", () => {
-  assert.match(api, /total<3\?"child":total<9\?"teen":total<30\?"adult":fitness>=8\?"athletic":\?"adult"/);
+  assert.match(api, /total<3\?"child":total<9\?"teen":total<30\?"adult":fitness>=8\?"athletic":"adult"/);
   assert.match(api, /8-fitness/);
   assert.match(api, /total<30/);
   assert.match(api, /30-total/);
