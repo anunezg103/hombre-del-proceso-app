@@ -35,7 +35,7 @@ test("life-stage evolution is independent from fitness specialization", () => {
   assert.match(api, /baseline_fitness_missions/);
   assert.match(api, /modelKey:saved\.presentation\+"_"\+lifeStage/);
   assert.match(api, /stageProgress/);
-  assert.match(api, /progressLabel:total>=18&&fitness<8/);
+  assert.match(api, /progressLabel:total>=30&&fitness<8/);
 });
 
 test("new mission domains are accepted and mapped to distinct development profiles", () => {
