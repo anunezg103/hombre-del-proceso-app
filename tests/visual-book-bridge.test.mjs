@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const pageStart = source.indexOf("const PAGE = ");
-const pageEnd = source.indexOf(";\\n", pageStart);
+const pageEnd = source.indexOf(";\n", pageStart);
 assert.ok(pageStart >= 0 && pageEnd > pageStart, "Worker must expose its embedded application page");
 const page = JSON.parse(source.slice(pageStart + "const PAGE = ".length, pageEnd));
 
