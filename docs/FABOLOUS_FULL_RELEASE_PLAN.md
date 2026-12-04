@@ -62,8 +62,9 @@ Existe una rama separada con flujo Mailjet:
 - Cola de notificaciones push integrada con reintentos y protección de endpoint; pruebas SQLite aprobadas.
 - Perfil de avatar humano persistente, categorías de misión fitness/conocimiento/liderazgo y contadores monotónicos integrados.
 - Tablas `avatar_profiles` y `password_reset_tokens` creadas en la D1 aislada de Preview; ambas sin registros nuevos. `avatar_profiles` ya incluye los siete contadores de línea base.
-- Ocho modelos humanos publicados en el prerelease `fabolous-avatar-models-v3`; cada GLB tiene rig, 20 morph targets y un ciclo Idle de 3,2 segundos. El modelo atlético usa una silueta y vestuario diferenciados. El Worker ya sirve los GLB desde ese bundle con caché de un año.
-- La UI del avatar ya está integrada en la rama, pero todavía no se ha desplegado ni validado visualmente en Android.
+- Ocho modelos humanos publicados en el prerelease `fabolous-avatar-models-v3`; cada GLB tiene rig, 20 morph targets y un ciclo Idle de 3,2 segundos. El modelo atlético usa una silueta y vestuario diferenciados. El Worker sirve los GLB desde ese bundle con caché de un año.
+- El Jaguar adulto visible usa el modelo estático Mint CC0 1.0, 19.002 triángulos y 3,1 MB. La carga se hace en navegador mediante redirección al CDN; CORS y encuadre deben validarse en Android.
+- El Preview completo ya está desplegado en `https://fabolous-full-preview.hdp-experience.workers.dev/`; incluye UI humana, ocho modelos GLB v3 y el Jaguar adulto CC0. No se ha validado visualmente en Android físico.
 
 ## Plan de cierre
 1. Congelar el estado de la rama base y comparar los despliegues de Preview.
