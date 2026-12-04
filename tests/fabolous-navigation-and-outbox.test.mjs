@@ -16,13 +16,13 @@ for (; pageEnd < source.length; pageEnd++) {
 }
 const page = JSON.parse(source.slice(pageStart, pageEnd + 1));
 
-test("FABOLOUS primary navigation has five clear destinations", () => {
+test("FORJA primary navigation has four clear destinations", () => {
   const navStart = page.indexOf('<nav class="bottom hidden" id="bottom"');
   assert.ok(navStart >= 0, "Mobile navigation exists");
   const navEnd = page.indexOf("</nav>", navStart);
   const nav = page.slice(navStart, navEnd + 6);
   const destinations = [...nav.matchAll(/data-view="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(destinations, ["today", "habits", "journal", "goals", "more"]);
+  assert.deepEqual(destinations, ["today", "habits", "goals", "journal"]);
 });
 
 test("Secondary tools remain accessible from the More destination", () => {
@@ -32,9 +32,9 @@ test("Secondary tools remain accessible from the More destination", () => {
   }
 });
 
-test("Mobile navigation uses five equal-width touch targets", () => {
-  assert.ok(page.includes("grid-template-columns:repeat(5,minmax(0,1fr))!important"));
-  assert.ok(page.includes("min-height:50px"));
+test("Mobile navigation uses four equal-width touch targets", () => {
+  assert.ok(page.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
+  assert.ok(page.includes("min-height:54px"));
 });
 
 test("Scheduled follow-up notifications enter the reminder outbox", () => {
