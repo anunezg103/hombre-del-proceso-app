@@ -15,6 +15,6 @@ test("focus timer uses an absolute deadline instead of decrementing throttled in
 });
 
 test("focus timer reconciles elapsed time when the app returns to the foreground", () => {
-  assert.match(page, /visibilitychange[^;]*tickFocusTimer\(\)/);
+  assert.match(page, /visibilitychange.{0,160}tickFocusTimer\(\)/);
   assert.match(page, /function stopTimer\(\)[^}]*deadlineAt=0/);
 });
