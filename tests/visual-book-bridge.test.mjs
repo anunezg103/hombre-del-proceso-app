@@ -4,9 +4,16 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const pageStart = source.indexOf("const PAGE = ");
-const pageEnd = source.indexOf(";\n", pageStart);
-assert.ok(pageStart >= 0 && pageEnd > pageStart, "Worker must expose its embedded application page");
-const page = JSON.parse(source.slice(pageStart + "const PAGE = ".length, pageEnd));
+assert.ok(pageStart >= 0, "Worker must expose its embedded application page");
+const quoteStart = pageStart + "const PAGE = ".length;
+let quoteEnd = quoteStart + 1, escaped = false;
+for (; quoteEnd < source.length; quoteEnd++) {
+  const ch = source[quoteEnd];
+  if (escaped) escaped = false;
+  else if (ch === "\\\\") escaped = true;
+  else if (ch === "\\\"") break;
+}
+const page = JSON.parse(source.slice(quoteStart, quoteEnd + 1));
 
 test("FABOLOUS is the application brand and the book remains a distinct product", () => {
   assert.match(page, /<title>FABOLOUS \| Tu proceso, tu construcción<\/title>/);
