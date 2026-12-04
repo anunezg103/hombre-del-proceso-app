@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 
 const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/0003_avatar_profiles.sql", import.meta.url), "utf8");
+const baselineMigration = await readFile(new URL("../migrations/0005_avatar_progress_baseline.sql", import.meta.url), "utf8");
 const apiStart = worker.indexOf('if(p==="/api/avatar-profile"&&m==="GET"){');
 const apiEnd = worker.indexOf('if(p==="/api/recovery-code"', apiStart);
 assert.ok(apiStart >= 0 && apiEnd > apiStart, "avatar profile API must exist before the recovery-code route");
@@ -27,6 +28,9 @@ test("profile stores only a selected presentation and monotonic development coun
 test("life-stage evolution is independent from fitness specialization", () => {
   assert.match(api, /total<3\?"child":total<9\?"teen":total<18\?"adult":fitness>=8\?"athletic":"adult"/);
   assert.match(api, /8-fitness/);
+  assert.match(api, /baseline_missions_completed/);
+  assert.match(api, /Math\.max\(0,n\.total-Number\(profile\.baseline_missions_completed/);
+  assert.match(api, /baseline_fitness_missions/);
   assert.match(api, /modelKey:saved\.presentation\+"_"\+lifeStage/);
   assert.match(api, /stageProgress/);
   assert.match(api, /progressLabel:total>=18&&fitness<8/);
@@ -55,6 +59,7 @@ test("migration enforces presentation values and cascades with account deletion"
   db.exec("PRAGMA foreign_keys = ON");
   db.exec("CREATE TABLE users(id TEXT PRIMARY KEY)");
   db.exec(migration);
+  db.exec(baselineMigration);
   db.prepare("INSERT INTO users(id) VALUES (?)").run("user-a");
   db.prepare("INSERT INTO users(id) VALUES (?)").run("user-b");
   const insert = db.prepare("INSERT INTO avatar_profiles(user_id,presentation) VALUES (?,?)");
