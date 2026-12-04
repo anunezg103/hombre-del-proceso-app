@@ -98,3 +98,11 @@ Existe una rama separada con flujo Mailjet:
 - Efectos originales Web Audio para clic, misión completada y evolución de etapa; el usuario puede silenciarlos y la preferencia queda guardada localmente.
 - Los sonidos de misión/evolución se ejecutan después de que el servidor confirma la finalización y se compara el estado del avatar.
 - Pendiente: validación automatizada en el HEAD actual, reproducción real en Android, accesibilidad de controles, rendimiento y validación visual de cada GLB.
+
+
+## Mejora de fiabilidad móvil — temporizador de enfoque (2026-12-04)
+- El temporizador ya no descuenta un segundo por cada ejecución de `setInterval`, porque Android y otros navegadores pueden limitar los intervalos cuando la pestaña queda en segundo plano o la pantalla se apaga.
+- La sesión calcula una hora límite absoluta y deriva el tiempo restante desde el reloj; al volver a primer plano reconcilia inmediatamente el contador.
+- Pausar conserva el tiempo restante calculado; completar y reiniciar limpian el plazo activo.
+- Se añadió una prueba de regresión estática para impedir que vuelva el decremento dependiente del intervalo.
+- Pendiente: validación manual en Android con pantalla apagada, cambio de app, pausa/reanudación y sesión completada.
