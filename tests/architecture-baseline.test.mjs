@@ -42,3 +42,12 @@ test("No VAPID private key material is committed in source", () => {
   assert.doesNotMatch(source, /-----BEGIN PRIVATE KEY-----/);
   assert.doesNotMatch(source, /-----BEGIN EC PRIVATE KEY-----/);
 });
+
+
+test("Adult jaguar model uses the rigged CC BY 4.0 source without server-side hotlinking", () => {
+  assert.match(source, /location:"https:\/\/vinish-models\.pages\.dev\/big-cats\/jaguar\.glb"/);
+  assert.match(source, /poster=\\"https:\/\/vinish-models\.pages\.dev\/big-cats\/jaguar\.webp/);
+  assert.match(source, /connect-src 'self' https:\/\/vinish-models\.pages\.dev/);
+  assert.match(source, /auto-rotate rotation-per-second=\\"2deg\\"/);
+  assert.match(source, /vinish\.dev/);
+});
