@@ -1,0 +1,159 @@
+name: FABOLOUS human avatar asset pipeline
+on:
+  push:
+    branches:
+      - feat/fabolous-full-release-v1
+    paths:
+      - ".github/workflows/avatar-model-pipeline.yml"
+      - "scripts/check-avatar-glb.mjs"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-avatar-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout FABOLOUS
+        uses: actions/checkout@v4
+      - name: Checkout Ara 3D Gen source
+        uses: actions/checkout@v4
+        with:
+          repository: olatunde85/3d-gen
+          ref: main
+          path: ara
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install generator dependencies
+        working-directory: ara
+        run: npm ci
+      - name: Download CC0 MakeHuman assets and build generator library
+        working-directory: ara
+        run: |
+          # Skip the large general mocap pack; only the small Idle clip is exported.
+          sed -i '/await fetchMocap();/d' scripts/setup-assets.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("scripts/export-cli.ts")
+          s = p.read_text()
+          s = s.replace("import { exportCharacter, type ExportFormat } from '../src/export';", "import { planExport, runExport, type ExportFormat } from '../src/export';")
+          s = s.replace("const file = await exportCharacter(lib, ch, f);", "const file = await runExport(lib, ch, planExport(ch, { mode: ch.rig ? 'animated' : 'static', format: f, clips: ch.rig ? ['idle'] : [], packaging: 'embedded', clipMesh: false, rootMotion: false, loopSuffix: false, weaponFile: 'held', stageProps: false }));")
+          if "exportCharacter(lib, ch, f)" in s or "planExport, runExport" not in s:
+              raise SystemExit("Could not configure single Idle animation export")
+          p.write_text(s)
+          PY
+          npx tsx scripts/setup-assets.ts
+      - name: Generate the eight identity-consistent stage models
+        working-directory: ara
+        run: |
+          mkdir -p params out
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from "node:fs";
+          const stages = [
+            ["child", 0.1875, 0.18],
+            ["teen", 0.299107142857, 0.28],
+            ["adult", 0.5, 0.48],
+            ["athletic", 0.538461538462, 0.78],
+          ];
+          for (const gender of ["male", "female"]) {
+            for (const [stage, age, muscle] of stages) {
+              const female = gender === "female";
+              const params = {
+                name: gender + "_" + stage,
+                seed: 174,
+                gender: female ? 0 : 1,
+                age,
+                muscle: stage === "athletic" ? (female ? 0.75 : 0.92) : muscle,
+                weight: stage === "athletic" ? 0.42 : 0.5,
+                height: 0.5,
+                proportions: stage === "athletic" ? 0.8 : 0.65,
+                african: 0.4,
+                asian: 0.25,
+                caucasian: 0.35,
+                skin: "auto",
+                skinTint: "#d0a080",
+                eyes: "brown",
+                eyebrows: "eyebrow001",
+                eyelashes: "eyelashes01",
+                hair: female ? "ponytail01" : "short02",
+                hairTint: "#ffffff",
+                hairColor: "#2a1e16",
+                facialHair: "none",
+                tattoos: [],
+                earrings: "none",
+                outfit: "none",
+                top: stage === "athletic" ? "tank_top" : "racer_casual_shirt",
+                jacket: "none",
+                bottom: "cargo_pants",
+                underwear: true,
+                accessories: [],
+                garmentStyles: {
+                  racer_casual_shirt: { pattern: "solid", color: "#33485c", color2: "#c8bca9" },
+                  tank_top: { pattern: "solid", color: "#33485c", color2: "#c8bca9" },
+                  cargo_pants: { pattern: "solid", color: "#30343a", color2: "#30343a" }
+                },
+                shoes: "sneakers",
+                hat: "none",
+                outfitTint: "#ffffff",
+                detail: "high",
+                rig: "game",
+                faceBones: true,
+                restPose: "A",
+                animations: false,
+                weapon: "none",
+                carry: "none",
+                vehicle: "none",
+                expression: "neutral",
+                faceShapes: true,
+                speechShapes: false,
+                teeth: "teeth_base",
+                tongue: true
+              };
+              writeFileSync("params/" + params.name + ".json", JSON.stringify(params, null, 2));
+            }
+          }
+          NODE
+          for params in params/*.json; do
+            npx tsx scripts/export-cli.ts --params "$params" --out out --formats glb --detail high
+          done
+      - name: Validate GLB structure, rigging, size and geometry
+        run: node scripts/check-avatar-glb.mjs ara/out
+      - name: Record asset licensing
+        run: |
+          cat > ara/out/LICENSE.txt <<'EOF'
+          FABOLOUS human avatar models — asset provenance
+
+          Character geometry, rig and MakeHuman system assets are derived from
+          MakeHuman Community data released under CC0 1.0 (public domain).
+          The Ara 3D Gen generator source is MIT-licensed:
+          https://github.com/olatunde85/3d-gen
+
+          These models were generated from the CC0 source data. No motion-capture
+          animation clips are included in this build.
+          EOF
+      - name: Upload generated avatar models for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabolous-avatar-models
+          path: ara/out/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish validated avatar models as a prerelease asset bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fabolous-avatar-models-v3
+          name: FABOLOUS Avatar Models v3
+          target_commitish: feat/fabolous-full-release-v1
+          prerelease: true
+          draft: false
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            ara/out/*.glb
+            ara/out/avatar-manifest.json
+            ara/out/LICENSE.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

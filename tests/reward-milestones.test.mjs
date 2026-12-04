@@ -3,34 +3,45 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-const start = worker.indexOf("let hdpRewardSnapshot=null;");
-const end = worker.indexOf("async function renderProgress(){", start);
-assert.ok(start >= 0 && end > start, "reward milestone module must exist");
-const rewards = worker.slice(start, end);
+const uiStart = worker.indexOf("async function renderRewards(){");
+const uiEnd = worker.indexOf("async function renderProgress(){", uiStart);
+const getStart = worker.indexOf('if(p==="/api/rewards"&&m==="GET"){');
+const postStart = worker.indexOf('if(p==="/api/rewards"&&m==="POST"){', getStart);
+const postEnd = worker.indexOf('if(p==="/api/progress"&&m==="GET"){', postStart);
+assert.ok(uiStart >= 0 && uiEnd > uiStart, "reward dashboard must exist");
+assert.ok(getStart >= 0 && postStart > getStart && postEnd > postStart, "reward API routes must exist");
+const ui = worker.slice(uiStart, uiEnd);
+const getRoute = worker.slice(getStart, postStart);
+const postRoute = worker.slice(postStart, postEnd);
 
-test("Reward milestones compare server-confirmed state against the prior render", () => {
-  assert.match(rewards, /Promise\.all\(\[api\("\/rewards"\),api\("\/progress"\)\]\)/);
-  assert.match(rewards, /const previous=hdpRewardSnapshot/);
-  assert.match(rewards, /current\.badges\.filter\(name=>previous\.badges\.indexOf\(name\)<0\)/);
-  assert.match(rewards, /current\.level>previous\.level/);
-  assert.match(rewards, /hdpRewardSnapshot=current/);
+test("reward dashboard renders server-confirmed balance, badges, catalog and level", () => {
+  assert.match(ui, /api\(\\?"\/rewards/);
+  assert.match(ui, /api\(\\?"\/progress/);
+  assert.match(ui, /d\.badges/);
+  assert.match(ui, /d\.catalog/);
+  assert.match(ui, /rewardBalance/);
 });
 
-test("First render establishes a baseline without inventing unlock celebrations", () => {
-  assert.match(rewards, /const previous=hdpRewardSnapshot/);
-  assert.match(rewards, /const newBadges=previous\?current\.badges\.filter/);
-  assert.match(rewards, /if\(levelUp\|\|newBadges\.length\)showRewardMilestone/);
+test("reward balance is calculated from completed actions and user-scoped redemptions", () => {
+  assert.match(getRoute, /habit_completions hc WHERE hc\.user_id=\?/);
+  assert.match(getRoute, /routine_completions WHERE user_id=\?/);
+  assert.match(getRoute, /daily_missions WHERE user_id=\?/);
+  assert.match(getRoute, /challenge_completions WHERE user_id=\?/);
+  assert.match(getRoute, /reward_redemptions WHERE user_id=\?/);
+  assert.match(getRoute, /balance:Math\.max\(0,xp-Number\(spent\.n\|\|0\)\)/);
 });
 
-test("Only newly unlocked badges receive the unlock animation", () => {
-  assert.match(rewards, /const justUnlocked=newBadges\.indexOf\(String\(b\.name\)\)>=0/);
-  assert.match(rewards, /justUnlocked\?"achievementUnlock/);
-  assert.doesNotMatch(rewards, /hdp-achievement-/);
+test("reward catalog uses only known keys and server-defined prices", () => {
+  assert.match(getRoute, /id:"pause".*cost:100/);
+  assert.match(getRoute, /id:"experience".*cost:250/);
+  assert.match(getRoute, /id:"special".*cost:500/);
+  assert.match(postRoute, /costs=\{pause:100,experience:250,special:500\}/);
+  assert.match(postRoute, /if\(!cost\)return json\(\{error:"Recompensa no válida\."\},400\)/);
 });
 
-test("Milestone overlay is dismissible, temporary, and respects reduced motion", () => {
-  assert.match(rewards, /close\.onclick=\(\)=>overlay\.remove\(\)/);
-  assert.match(rewards, /window\.setTimeout\(\(\)=>\{if\(overlay\.isConnected\)overlay\.remove\(\)\},6500\)/);
-  assert.match(rewards, /prefers-reduced-motion: reduce/);
-  assert.match(rewards, /overlay\.addEventListener\("click"/);
+test("redemption is conditional on the authenticated user's available XP", () => {
+  assert.match(postRoute, /INSERT INTO reward_redemptions\(id,user_id,reward_key,points\) SELECT/);
+  assert.match(postRoute, /WHERE \? <= \(\(/);
+  assert.match(postRoute, /WHERE user_id=\?/);
+  assert.match(postRoute, /if\(!Number\(result\.meta\?\.changes\|\|0\)\)return json/);
 });
