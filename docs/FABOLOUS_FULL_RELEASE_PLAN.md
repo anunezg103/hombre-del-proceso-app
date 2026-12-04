@@ -62,7 +62,7 @@ Existe una rama separada con flujo Mailjet:
 - Cola de notificaciones push integrada con reintentos y protección de endpoint; pruebas SQLite aprobadas.
 - Perfil de avatar humano persistente, categorías de misión fitness/conocimiento/liderazgo y contadores monotónicos integrados.
 - Tablas `avatar_profiles` y `password_reset_tokens` creadas en la D1 aislada de Preview; ambas sin registros nuevos. `avatar_profiles` ya incluye los siete contadores de línea base.
-- Ocho modelos humanos generados; el bundle v2 verificó rig, 20 morph targets y un ciclo Idle de 3,2 segundos. El bundle v3 está en generación para reforzar visualmente la etapa atlética; el Worker ya apunta a ese tag.
+- Ocho modelos humanos publicados en el prerelease `fabolous-avatar-models-v3`; cada GLB tiene rig, 20 morph targets y un ciclo Idle de 3,2 segundos. El modelo atlético usa una silueta y vestuario diferenciados. El Worker ya sirve los GLB desde ese bundle con caché de un año.
 - La UI del avatar ya está integrada en la rama, pero todavía no se ha desplegado ni validado visualmente en Android.
 
 ## Plan de cierre
