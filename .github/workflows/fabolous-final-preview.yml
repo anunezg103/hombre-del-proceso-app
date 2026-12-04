@@ -1,4 +1,4 @@
-name: FABOLOUS final Preview regression
+name: FORJA live Preview regression
 on:
   push:
     branches:
@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - feat/jaguar-level-up-ritual-v174
+      - feat/fabolous-final-preview-v1
   workflow_dispatch:
 permissions:
   contents: read
