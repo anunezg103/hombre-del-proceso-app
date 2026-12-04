@@ -44,10 +44,12 @@ test("No VAPID private key material is committed in source", () => {
 });
 
 
-test("Adult jaguar model uses the rigged CC BY 4.0 source without server-side hotlinking", () => {
-  assert.match(source, /location:"https:\/\/vinish-models\.pages\.dev\/big-cats\/jaguar\.glb"/);
-  assert.match(source, /poster=\\"https:\/\/vinish-models\.pages\.dev\/big-cats\/jaguar\.webp/);
-  assert.match(source, /connect-src 'self' https:\/\/vinish-models\.pages\.dev/);
-  assert.match(source, /auto-rotate rotation-per-second=\\"2deg\\"/);
-  assert.match(source, /vinish\.dev/);
+test("Adult jaguar model uses the static CC0 asset through browser CORS", () => {
+  assert.match(source, /location:"https:\/\/cdn\.mint\.gg\/owned-artifacts\/bc51d8ed15dcd010f76042e84dad031a0c0334798d86a713e254075467f6bcf4"/);
+  assert.ok(source.includes('poster=\\"https://mint.gg/free-3d-models/jaguar.webp'));
+  assert.match(source, /connect-src 'self' https:\/\/cdn\.mint\.gg/);
+  assert.ok(source.includes('auto-rotate rotation-per-second=\\"2deg\\"'));
+  assert.ok(source.includes('CC0 1.0'));
+  assert.doesNotMatch(source, /vinish-models\.pages\.dev\/big-cats\/jaguar\.glb/);
+  assert.doesNotMatch(source, /animation-name=\\"Idle\\"/);
 });
