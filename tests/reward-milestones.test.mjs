@@ -32,10 +32,10 @@ test("reward balance is calculated from completed actions and user-scoped redemp
 });
 
 test("reward catalog uses only known keys and server-defined prices", () => {
-  assert.match(getRoute, /id:"pause".*cost:100/);
-  assert.match(getRoute, /id:"experience".*cost:250/);
-  assert.match(getRoute, /id:"special".*cost:500/);
-  assert.match(postRoute, /costs=\{pause:100,experience:250,special:500\}/);
+  assert.match(getRoute, /id:"pause".*cost:30/);
+  assert.match(getRoute, /id:"experience".*cost:90/);
+  assert.match(getRoute, /id:"special".*cost:180/);
+  assert.match(postRoute, /costs=\{pause:30,experience:90,special:180\}/);
   assert.match(postRoute, /if\(!cost\)return json\(\{error:"Recompensa no válida\."\},400\)/);
 });
 
