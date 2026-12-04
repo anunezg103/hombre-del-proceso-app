@@ -26,7 +26,7 @@ test("profile stores only a selected presentation and monotonic development coun
 });
 
 test("life-stage evolution is independent from fitness specialization", () => {
-  assert.match(api, /total<3\?"child":total<9\?"teen":total<30\?"adult":fitness>=8\?"athletic":"adult"/);
+  assert.match(api, /total<3\?"child":total<9\?"teen":total<30\?"adult":fitness>=8\?"athletic":\?"adult"/);
   assert.match(api, /8-fitness/);
   assert.match(api, /total<30/);
   assert.match(api, /30-total/);
@@ -125,9 +125,13 @@ test("fitness, knowledge and leadership mission options are present", () => {
   assert.match(page, /data-avatar-presentation="female"/);
   assert.match(page, /prefers-reduced-motion:reduce/);
   assert.match(page, /async function renderPersonalAvatar\(\)/);
+  assert.match(page, /function warmForjaAvatarAssets\(presentation\)/);
+  assert.match(page, /warmForjaAvatarAssets\(d\.presentation\)/);
+  assert.match(page, /loadNext\(0\)/);
+  assert.doesNotMatch(page, /warmForjaAvatarAssets\(\);/);
   assert.match(page, /await renderPersonalAvatar\(\)/);
-  assert.match(page, /autoplay animation-name="Idle"/);
-  assert.match(worker, /fabolous-avatar-models-v3/);
+  assert.match(page, /id="personalAvatarModel" class="personal-avatar-model" loading="lazy"/);
+  assert.match(worker, /const sources=\{/);
   assert.match(worker, /const avatarAssetMatch=p\.match/);
   assert.match(worker, /cacheTtl:31536000/);
 });
