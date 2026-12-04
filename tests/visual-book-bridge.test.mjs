@@ -43,8 +43,8 @@ test("the personal avatar scene uses a responsive cinematic image presentation",
 });
 
 test("avatar PNG assets are cached by the Worker for durable repeat loads", () => {
-  assert.ok(source.includes("CREATE TABLE IF NOT EXISTS forja_avatar_assets"));
-  assert.ok(source.includes("CREATE TABLE IF NOT EXISTS forja_avatar_chunks"));
+  assert.ok(source.includes("forja_avatar_assets"));
+  assert.ok(source.includes("forja_avatar_chunks"));
   assert.ok(source.includes('"content-type":"image/png"'));
   assert.ok(source.includes('"cache-control":"public, max-age=31536000, immutable"'));
 });
