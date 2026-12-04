@@ -11,7 +11,7 @@ let escaped = false;
 for (; pageEnd < source.length; pageEnd++) {
   const char = source[pageEnd];
   if (escaped) escaped = false;
-  else if (char === "\\\\") escaped = true;
+  else if (char.charCodeAt(0) === 92) escaped = true;
   else if (char === '"') break;
 }
 const page = JSON.parse(source.slice(pageStart, pageEnd + 1));
