@@ -67,7 +67,7 @@ test("Feedback helper tolerates optional or missing DOM targets", () => {
 
 test("Reminder renderer validates containers and normalizes API collections", () => {
   const start = source.indexOf("async function renderReminders()");
-  const end = source.indexOf("\\nfunction go(", start);
+  const end = source.indexOf("\nfunction go(", start);
   assert.ok(start >= 0 && end > start, "Reminder renderer must exist");
   const renderer = source.slice(start, end);
   assert.match(renderer, /if\\(!box\\|\\|!inbox\\)\\{console\\.warn/);
