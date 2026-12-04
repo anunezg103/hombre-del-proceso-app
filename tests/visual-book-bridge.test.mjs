@@ -29,6 +29,9 @@ test("the dashboard contains a clear, non-invasive book discovery bridge", () =>
   assert.match(page, /href="https:\/\/hombredelproceso\.wordpress\.com\//);
   assert.match(page, /rel="noopener noreferrer"/);
   assert.match(page, /data-book-cta="discover"/);
+  assert.match(page, /data-book-cta="preorder"/);
+  assert.match(page, /headless-hhzkxfdqgoh-anunezg103-140a\.wix-site-host\.com/);
+  assert.match(page, /book-bridge-actions/);
   assert.match(page, /utm_source=fabolous&amp;utm_medium=app&amp;utm_campaign=book_bridge|utm_source=fabolous&utm_medium=app&utm_campaign=book_bridge/);
 });
 
