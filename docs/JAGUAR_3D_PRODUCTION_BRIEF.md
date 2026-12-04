@@ -2,71 +2,43 @@
 
 Estado: especificación de producción; no es una aprobación del personaje ni un cambio publicado en producción.
 
-## Objetivo visual
+## Objetivo visual vigente
 
-Crear un jaguar (Panthera onca) original, reconocible y de calidad de videojuego, con una progresión de cachorro a adulto. No reutilizar personajes comerciales ni presentar un gato doméstico, un leopardo genérico o un adulto escalado como cachorro.
+El Guardián de FABOLOUS debe ser un **jaguar adulto** (*Panthera onca*), reconocible por su cabeza ancha, mandíbula poderosa, cuerpo compacto y musculoso, patas fuertes y rosetas propias de la especie. No debe parecer cachorro, gato doméstico, peluche ni caricatura.
 
-## Dirección de arte y anatomía
+La evolución humana niño/niña → adolescente → adulto → adulto atlético es una función independiente. El Jaguar permanece adulto en todas las etapas; su progresión representa vínculo, constancia y avance del usuario mediante iluminación, encuadre y ambiente, no reduciendo o deformando su anatomía.
 
-- Cachorro temprano: cráneo proporcionalmente grande, hocico corto y ancho, frente redondeada, orejas pequeñas redondeadas, ojos separados y expresivos, cuello corto, tronco compacto, patas cortas y robustas, cola relativamente corta.
-- Rasgos de especie: cabeza ancha y poderosa, mandíbula y maseteros definidos sin exageración, cuerpo compacto y musculoso, patas fuertes, cola gruesa; rosetas cerradas e irregulares con puntos interiores cuando corresponda.
-- Pelaje: base ocre/dorada, vientre y zonas ventrales crema, rosetas oscuras integradas a la textura; variación natural de tamaño y densidad. Evitar círculos uniformes pegados a la superficie.
-- Accesorios de etapa inicial: pañal y biberón como elementos separados, removibles y discretos. No deformar la anatomía para acomodarlos.
-- Expresión: curiosidad y confianza; evitar ojos sobredimensionados de caricatura, hocico de ratón y proporciones de peluche.
+## Modelo seleccionado para Preview
 
-## Progresión de etapas
+- Fuente: Vinish.Dev Big Cats, modelo Jaguar adulto.
+- Licencia: CC BY 4.0; el crédito visible en la app identifica a vinish.dev y enlaza la colección.
+- Colección: modelos riggeados y animados; aproximadamente 61k–69k triángulos y 2.4–2.8 MB por modelo.
+- Integración: `/assets/jaguar.glb` responde con redirección del navegador al GLB público en `vinish-models.pages.dev`. La carga directa del servidor devolvió 403 durante la auditoría; se evita depender de ese fetch server-side.
+- La página permite CORS al host del modelo y utiliza `crossorigin="anonymous"`; el poster del mismo origen de recursos muestra el jaguar adulto mientras carga.
+- Reproducción: ciclo `Idle` y giro lento de cámara, 2 grados por segundo. El usuario puede interactuar con el modelo.
+- Encuadre inicial: cámara de tres cuartos, personaje completo, luz y sombra moderadas. Los ajustes por etapa no alteran la anatomía.
 
-1. Nacimiento: cachorro pequeño, pañal y biberón; idle de respiración y mirada.
-2. Explorador: cachorro mayor; sin biberón ni pañal; caminar y jugar.
-3. Aprendiz: juvenil; cuerpo y extremidades más largos; caminar, sentarse y observar.
-4. Guardián: subadulto; musculatura y volumen crecientes; locomoción segura.
-5. Jaguar: adulto; anatomía completa y presencia serena.
+## Criterios de aceptación del Jaguar en Preview
 
-La evolución debe ser una transición de proporciones entre activos de la misma familia visual. No usar una simple escala uniforme para simular crecimiento.
+1. El modelo cargado debe ser el Jaguar adulto, no el fallback CSS ni una figura con proporciones de cachorro.
+2. Deben verse cuerpo completo, patas, cabeza y cola en móvil vertical.
+3. El ciclo Idle debe reproducirse sin deformaciones visibles; el giro de cámara debe ser lento y detenerse al interactuar.
+4. Si el GLB no carga, el poster debe conservar una referencia adulta y el resto de la app debe seguir funcionando.
+5. La atribución CC BY 4.0 debe permanecer visible.
+6. La carga externa debe verificarse desde Android físico; la redirección y CORS todavía requieren validación del dispositivo.
 
-## Entregable técnico
+## Restricción de producción
 
-- Un GLB por etapa o un GLB con mallas/armatures por etapa claramente separadas.
-- glTF 2.0 estándar, sin extensiones de compresión obligatorias ni dependencias propietarias.
-- Malla deformable con topología limpia; UV sin solapamientos involuntarios.
-- Texturas PBR: baseColor, normal y ORM empaquetadas cuando sea posible.
-- Esqueleto cuadrúpedo con pesos limpios: pelvis, columna, cuello, cabeza, cuatro extremidades, cola segmentada y mandíbula si el rostro lo requiere.
-- Clips mínimos: idle, blink/look, walk, sit, sleep y playful. No simular locomoción con rotación rígida de todo el personaje.
-- Accesorios separados del cuerpo, activables por etapa.
-- Objetivo móvil: 15k–35k triángulos por personaje visible; texturas 1K–2K; GLB idealmente menor de 8 MB por etapa. Priorizar rendimiento real sobre cifras máximas.
-- Cámara y encuadre: personaje completo visible en móvil, sin recortes de orejas o cola; luz suave con sombras y suelo de contacto.
-
-## Integración en H.D.P.
-
-- Cargar el GLB con GLTFLoader desde un recurso versionado del propio proyecto/CDN controlado, no depender de un host de terceros en tiempo de ejecución.
-- Mantener Three.js en la versión ya fijada por el proyecto hasta validar compatibilidad.
-- Cambiar la política CSP de forma mínima y explícita solo si el recurso lo exige; preferir servir el GLB desde el mismo origen.
-- Precargar el activo de la etapa actual; cargar etapas futuras bajo demanda y liberar geometrías/materiales al sustituirlas.
-- Respetar prefers-reduced-motion, visibilidad de pestaña y límites de memoria móvil.
-- Fallback accesible si WebGL o la carga GLB falla; no ocultar el error ni mostrar una imagen rota.
-- El estado de evolución procede del progreso guardado del usuario; el cliente no debe poder conceder etapas arbitrariamente.
-
-## Puerta de aceptación (obligatoria antes de publicar)
-
-1. Silueta identificable como jaguar cachorro en vista frontal, lateral y tres cuartos.
-2. Rostro felino ancho: no ratón, gato doméstico ni leopardo genérico.
-3. Rosetas con lectura natural y patrón compatible con jaguar.
-4. Malla y texturas revisadas en iluminación neutra y en la escena final.
-5. Rig probado en idle, caminar, sentarse y dormir sin colapsos ni deslizamiento evidente de patas.
-6. Etapas coherentes entre sí y accesorios solo en la primera.
-7. GLB validado en visor glTF y en Android físico, en orientación vertical.
-8. Medición de peso, tiempo de carga, FPS y memoria en dispositivo de gama media.
-9. Licencia del activo y de cada textura documentada en el repositorio.
-
-Si cualquiera de estos puntos falla, el activo no se publica.
+La solución de Preview conserva el recurso en un host externo. Antes de producción, conviene obtener una copia autorizada del GLB y alojarla en un recurso controlado por el proyecto (Cloudflare R2/Assets o release versionado), para eliminar la dependencia externa. No se publicará en producción hasta validar carga, licencia, encuadre y rendimiento en Android.
 
 ## Auditoría de recursos revisados (2 de diciembre de 2026)
 
-- Mint Jaguar: CC0 1.0, 19.002 triángulos, 3.1 MB, una malla y tres texturas. Es estático y representa un adulto. Puede servir como referencia de calidad de superficie o candidato para la etapa adulta tras revisión, pero no resuelve el cachorro ni la animación. https://mint.gg/free-3d-models/jaguar
+- Mint Jaguar: CC0 1.0, 19.002 triángulos, 3.1 MB, estático y adulto. Se descartó para esta integración porque el CDN devolvió 403 a las solicitudes de auditoría y no se pudo alojar localmente. https://mint.gg/free-3d-models/jaguar
 - Vinish.Dev Big Cats: modelos de grandes felinos riggeados y animados, CC BY 4.0, aproximadamente 61k–69k triángulos y 2.4–2.8 MB. El jaguar disponible es adulto; requiere atribución y optimización para móvil. https://vinish.dev/free-3d-models/big-cats
+- 3DAssets.dev Realistic Jaguar: CC0, 23.7k triángulos, pero la vista previa muestra cabeza y cuerpo demasiado redondeados; descartado por no cumplir la dirección anatómica solicitada.
 - Animundo Jaguar: CC BY 4.0, 1.400 triángulos y cinco animaciones, pero su estilo low-poly no alcanza el estándar visual solicitado. https://animundo.app/animals/jaguar/
 - Baby Black Jaguar Cub de CGTrader/Superhive: riggeado y animado, 5.786 triángulos y 4K PBR, pero cuesta aproximadamente USD 40. No cumple el requisito de coste cero y queda descartado. https://www.cgtrader.com/3d-models/animal/mammal/baby-black-jaguar-cub
 
 ## Decisión
 
-No se autoriza sustituir el personaje actual por uno de estos activos como si cumpliera todos los requisitos. No se ha encontrado, en esta revisión, un cachorro de jaguar gratuito, realista, riggeado y con licencia comercial verificable que satisfaga el estándar. Se mantiene la versión estable previa y no se despliega ningún cambio visual hasta disponer del activo completo y validarlo en Android.
+El Preview utiliza el Jaguar adulto riggeado de Vinish.Dev. La validación visual final queda a cargo de la prueba en Android del usuario; no se afirma que el encuadre o la carga externa estén ya validados en ese dispositivo. Producción permanece intacta.
