@@ -159,7 +159,7 @@ if(p==="/vapid-setup"&&m==="GET")return new Response("<!doctype html><html lang=
   if(!Number(results?.[0]?.meta?.changes||0))return json({error:"El enlace no es válido o ha vencido. Solicita uno nuevo."},400);
   return json({ok:true});
  }
- if(p==="/api/session-diagnostic"&&m==="GET"){const t=token(req),user=t?await current(req,env):null;return json({cookie_present:!!t,session_valid:!!user})}
+ if(p==="/api/session-diagnostic"&&m==="GET"){const t=token(req),sessionUser=t?await current(req,env):null;return json({cookie_present:!!t,session_valid:!!sessionUser})}
  if(p==="/api/register"&&m==="POST"){
   const ip=req.headers.get("CF-Connecting-IP")||"unknown",rk=await sha("register:"+ip);await env.DB.prepare("DELETE FROM auth_attempts WHERE email_key=? AND datetime(created_at)<datetime('now','-1 hour')").bind(rk).run();const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email_key=? AND datetime(created_at)>=datetime('now','-1 hour')").bind(rk).first();if(Number(attempts?.n||0)>=10)return json({error:"Se alcanzó el límite temporal de registros desde esta conexión. Intenta más tarde."},429);await env.DB.prepare("INSERT INTO auth_attempts(id,email_key) VALUES(?,?)").bind(uuid(),rk).run();
   let stage="body_read";try{
