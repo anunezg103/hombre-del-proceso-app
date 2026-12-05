@@ -31,7 +31,7 @@ test("session API requests keep same-origin cookies", () => {
 
 test("session diagnostics expose only cookie and validity booleans", () => {
   assert.ok(source.includes('if(p==="/api/session-diagnostic"&&m==="GET")'));
-  assert.ok(source.includes('return json({cookie_present:!!t,session_valid:!!user})'));
+  assert.ok(source.includes('return json({cookie_present:!!t,session_valid:!!sessionUser})'));
   assert.ok(!source.includes('return json({token:t'));
 });
 
