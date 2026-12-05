@@ -40,3 +40,11 @@ test("login flow reports whether the browser sent a valid session cookie", () =>
   assert.ok(page.includes("El navegador no envió la cookie de sesión."));
   assert.ok(page.includes("La cookie llegó, pero no existe una sesión válida en el servidor."));
 });
+
+test("session diagnostics are reachable before authentication middleware", () => {
+  const diagnosticRoute = source.indexOf('if(p==="/api/session-diagnostic"&&m==="GET")');
+  const authenticationGuard = source.indexOf('const user=await current(req,env);if(!user)return json({error:"Inicia sesión para continuar."},401);');
+  assert.ok(diagnosticRoute >= 0);
+  assert.ok(authenticationGuard >= 0);
+  assert.ok(diagnosticRoute < authenticationGuard);
+});
