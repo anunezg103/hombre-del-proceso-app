@@ -32,7 +32,7 @@ test("Authentication retains password hashing and secure session cookies", () =>
 
 test("Scheduled reminder processing and push delivery remain present", () => {
   assert.match(source, /async scheduled\s*\(/);
-  assert.match(source, /FROM reminders WHERE status='pending'/);
+  assert.match(source, /UPDATE reminders SET status='delivered'.*WHERE status='pending'/);
   assert.match(source, /dispatchPush\(/);
   assert.match(source, /notification_inbox/);
 });

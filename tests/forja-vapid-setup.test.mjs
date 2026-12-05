@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-const start = source.indexOf('if(p==="/vapid-setup"&&m==="GET")');
+const start = source.indexOf('if(p==="/vapid-setup"&&m==="GET"&&env.ENABLE_SETUP_PAGES==="1")');
 const end = source.indexOf('if(p==="/manifest.webmanifest"&&m==="GET")', start);
 assert.ok(start >= 0 && end > start, "VAPID setup route exists");
 const setup = source.slice(start, end);

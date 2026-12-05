@@ -34,7 +34,7 @@ test("Existing reminder and inbox lifecycle remains present alongside outbox pro
 
 test("Reminder push delivery uses an independent outbox with idempotent per-subscription rows", () => {
   assert.match(worker, /INSERT OR IGNORE INTO push_deliveries/);
-  assert.match(worker, /r\.id\+":"\+sub\.id/);
+  assert.match(worker, /r\.id\|\|':'\|\|s\.id/);
   assert.match(worker, /async function processPushDeliveries/);
   assert.match(worker, /JOIN reminders r ON r\.id=d\.reminder_id/);
   assert.match(worker, /JOIN push_subscriptions s ON s\.id=d\.subscription_id AND s\.user_id=d\.user_id/);
@@ -66,7 +66,7 @@ test("In-app reminder notification remains independent from Web Push processing"
 });
 
 test("Scheduled reminder materialization is conditional on a successful pending-to-delivered transition", () => {
-  const start = worker.indexOf('const due=await env.DB.prepare("SELECT id,user_id,title,message FROM reminders');
+  const start = worker.indexOf('const materialized="status');
   const end = worker.indexOf('await processPushDeliveries(env,nowIso)', start);
   assert.ok(start >= 0 && end > start, "scheduled reminder block must exist");
   const block = worker.slice(start, end);
@@ -74,8 +74,8 @@ test("Scheduled reminder materialization is conditional on a successful pending-
   const inbox = block.indexOf('INSERT OR IGNORE INTO notification_inbox');
   const outbox = block.indexOf('INSERT OR IGNORE INTO push_deliveries');
   assert.ok(transition >= 0 && inbox > transition && outbox > transition);
-  assert.match(block, /WHERE id=\? AND user_id=\? AND status='pending'/);
-  assert.match(block, /WHERE EXISTS \(SELECT 1 FROM reminders WHERE id=\? AND user_id=\? AND status='delivered'\)/);
+  assert.match(block, /WHERE status='pending' AND scheduled_at<=\?/);
+  assert.match(block, /WHERE r\.status='delivered' AND r\.delivered_at=\?/);
 });
 
 test("Push delivery metadata follows account export and deletion lifecycle", () => {

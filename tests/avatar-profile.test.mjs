@@ -26,16 +26,14 @@ test("profile stores only a selected presentation and monotonic development coun
 });
 
 test("life-stage evolution is independent from fitness specialization", () => {
-  assert.match(api, /total<3\?"child":total<9\?"teen":total<30\?"adult":fitness>=8\?"athletic":"adult"/);
-  assert.match(api, /8-fitness/);
-  assert.match(api, /total<30/);
-  assert.match(api, /30-total/);
+  assert.match(api, /legacy\?\[3,9,30,8\]:\[7,30,90,20\]/);
+  assert.match(api, /FIT-fitness/);
   assert.match(api, /baseline_missions_completed/);
   assert.match(api, /Math\.max\(0,n\.total-Number\(profile\.baseline_missions_completed/);
   assert.match(api, /baseline_fitness_missions/);
   assert.match(api, /modelKey:saved\.presentation\+"_"\+lifeStage/);
   assert.match(api, /stageProgress/);
-  assert.match(api, /progressLabel:total>=30&&fitness<8/);
+  assert.match(api, /progressLabel:total>=ATHLETIC&&fitness<FIT/);
 });
 
 test("new mission domains are accepted and mapped to distinct development profiles", () => {
