@@ -58,3 +58,19 @@ test("The book bridge separates FORJA from HOMBRE DEL PROCESO", () => {
   assert.ok(page.includes("utm_source=forja"));
   assert.ok(page.includes("HOMBRE DEL PROCESO"));
 });
+
+
+test("Feedback helper tolerates optional or missing DOM targets", () => {
+  assert.ok(page.includes("function msg(id,s){const el=$(id);if(!el){console.warn"));
+  assert.ok(page.includes('el.textContent=String(s??"")'));
+});
+
+test("Reminder renderer validates containers and normalizes API collections", () => {
+  const start = page.indexOf("async function renderReminders()");
+  assert.ok(start >= 0, "Reminder renderer must exist");
+  const renderer = page.slice(start, start + 5000);
+  assert.ok(renderer.includes('if(!box||!inbox){console.warn'));
+  assert.ok(renderer.includes("Array.isArray(r?.reminders)"));
+  assert.ok(renderer.includes("Array.isArray(n?.notifications)"));
+  assert.ok(renderer.includes("for(const x of [...pending,...done])"));
+});
