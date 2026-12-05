@@ -26,3 +26,5 @@ test("a confirmed session remains visible if a dashboard module fails", () => {
 test("session API requests keep same-origin cookies", () => {
   assert.ok(page.includes('credentials:"same-origin"'));
 });
+
+// Regression coverage for the session bootstrap and dashboard error boundary.
