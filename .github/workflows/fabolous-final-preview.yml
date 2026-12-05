@@ -1,0 +1,28 @@
+name: FORJA live Preview regression
+on:
+  push:
+    branches:
+      - feat/fabolous-final-preview-v1
+  pull_request:
+    branches:
+      - main
+      - feat/jaguar-level-up-ritual-v174
+      - feat/fabolous-final-preview-v1
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker JavaScript syntax
+        run: node --input-type=module --check < worker.js
+      - name: Run complete regression suite
+        run: node --test tests/*.test.mjs
