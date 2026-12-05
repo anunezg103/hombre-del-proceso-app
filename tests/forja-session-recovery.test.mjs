@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+const marker = "const PAGE = ";
+const start = source.indexOf(marker) + marker.length;
+let end = start + 1, escaped = false;
+for (; end < source.length; end++) {
+  const char = source[end];
+  if (escaped) escaped = false;
+  else if (char === "\\") escaped = true;
+  else if (char === '"') break;
+}
+const page = JSON.parse(source.slice(start, end + 1));
+
+test("FORJA restores an existing authenticated session on startup", () => {
+  assert.ok(page.includes('api("/me").then(()=>load()).catch(()=>{});'));
+});
+
+test("a confirmed session remains visible if a dashboard module fails", () => {
+  assert.ok(page.includes('const me=await api("/me");show(true);'));
+  assert.ok(page.includes('if(stage==="validar la sesión"){try{show(false)}catch{}}else{try{show(true)}catch{}}'));
+});
+
+test("session API requests keep same-origin cookies", () => {
+  assert.ok(page.includes('credentials:"same-origin"'));
+});
