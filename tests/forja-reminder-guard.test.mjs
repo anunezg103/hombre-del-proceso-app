@@ -18,7 +18,7 @@ test("optional reminder badge cannot interrupt reminder rendering", () => {
   const start = page.indexOf("async function renderReminders()");
   assert.ok(start >= 0);
   const renderer = page.slice(start, start + 1800);
-  assert.ok(renderer.includes('if(!box||!inbox)return'));
+  assert.ok(renderer.includes('if(!box||!inbox){console.warn'));
   assert.ok(renderer.includes('const reminderBadge=$("reminderBadge");if(reminderBadge)reminderBadge.textContent'));
   const ids = new Set([...page.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
   assert.equal(ids.has("reminderBadge"), false);
