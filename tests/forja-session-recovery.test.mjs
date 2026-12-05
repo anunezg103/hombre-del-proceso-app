@@ -28,3 +28,15 @@ test("session API requests keep same-origin cookies", () => {
 });
 
 // Regression coverage for the session bootstrap and dashboard error boundary.
+
+test("session diagnostics expose only cookie and validity booleans", () => {
+  assert.ok(source.includes('if(p==="/api/session-diagnostic"&&m==="GET")'));
+  assert.ok(source.includes('return json({cookie_present:!!t,session_valid:!!user})'));
+  assert.ok(!source.includes('return json({token:t'));
+});
+
+test("login flow reports whether the browser sent a valid session cookie", () => {
+  assert.ok(page.includes('api("/session-diagnostic")'));
+  assert.ok(page.includes("El navegador no envió la cookie de sesión."));
+  assert.ok(page.includes("La cookie llegó, pero no existe una sesión válida en el servidor."));
+});
